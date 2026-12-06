@@ -1,51 +1,40 @@
 # 4×4×4 Rubik's Cube Visualizer & Solvability Checker
 
-A single-file, zero-dependency web application (`index.html`) that provides an interactive 3D and 2D 4×4×4 Rubik's Cube visualizer alongside a rule-based solvability checker (`is_4x4_solvable`).
+A single-file, zero-dependency HTML application that implements an interactive 3D and 2D 4×4×4 Rubik's Cube visualizer alongside a solvability validator (`is_4x4_solvable`).
 
 ## Features
 
-* **Interactive 3D Cube View:**
-* Built with CSS 3D transforms (`perspective` and `transform-style: preserve-3d`) across all six faces (`U`, `R`, `F`, `D`, `L`, `B`), each containing a 4×4 sticker grid.
-* Smooth pointer drag orbiting around the X and Y axes, plus a **Reset Camera** button.
-* Clicking any sticker cycles its color (`W`, `R`, `G`, `Y`, `O`, `B`) and keeps the 2D net and state textbox synchronized.
+- **Interactive 3D Cube View**
+  - Renders a 4×4×4 cube with all 96 stickers across six faces (`U`, `R`, `F`, `D`, `L`, `B`) using CSS 3D transforms (`perspective` and `transform-style: preserve-3d`).
+  - Supports click-and-drag orbiting around the X and Y axes and includes a **Reset Camera** button.
+  - Clicking a 3D sticker cycles its color (`W`, `R`, `G`, `Y`, `O`, `B`) and syncs changes to the 2D net and state input.
+- **2D Cube Net & Color Brush**
+  - Displays all six faces as 4×4 sticker grids in a cross layout using the standard Western color scheme:
+    - `W` — White (`U` / Up)
+    - `R` — Red (`R` / Right)
+    - `G` — Green (`F` / Front)
+    - `Y` — Yellow (`D` / Down)
+    - `O` — Orange (`L` / Left)
+    - `B` — Blue (`B` / Back)
+  - Supports selecting a color by clicking a swatch button or pressing keyboard hotkeys (`W`, `R`, `G`, `Y`, `O`, `B`) to paint 2D tiles directly.
+  - Press `Esc` or click **Deselect** to return to click-to-cycle mode when no color is selected.
+- **6-Row State Textbox**
+  - Accepts 96 stickers in `U, R, F, D, L, B` order (6 rows of 16 characters, ignoring whitespace/newlines when parsing).
+  - Updates the 2D net, 3D cube, character counter, and solvability status live as you edit.
+- **Solvability Checker (`is_4x4_solvable`)**
+  - Verifies exact sticker counts (16 of each color) and center sticker counts (4 of each color across the 24 center stickers).
+  - Checks corner piece validity, uniqueness, and corner orientation twist sum modulo 3 using `W`/`Y` reference stickers.
+  - Checks all 24 wing edge pieces (accounting for twin wings per edge pair) and validates slot sticker orientation.
+  - Checks permutation parity alignment (`corner_swaps % 2 === wing_swaps % 2`).
+- **Helper Controls**
+  - **Reset Solved:** Restores the solved 6-row cube state.
+  - **Random Scramble:** Generates a scrambled state using outer and inner slice moves.
+  - **Check Solvability:** Evaluates the current state and displays pass/fail status with step-by-step diagnostics.
 
+## Getting Started
 
-* **2D Cube Net & Color Brush:**
-* Displays all six faces in a cross-shaped 2D layout using the standard Western color scheme:
-* `W` — White (`U` / Up)
-* `R` — Red (`R` / Right)
-* `G` — Green (`F` / Front)
-* `Y` — Yellow (`D` / Down)
-* `O` — Orange (`L` / Left)
-* `B` — Blue (`B` / Back)
-
-
-* Select a color brush by clicking a color button or pressing `W`, `R`, `G`, `Y`, `O`, or `B` to paint 2D tiles directly; press `Esc` or click **Deselect** to return to click-to-cycle mode.
-
-
-* **6-Row State Textbox:**
-* Edits 96 stickers in `U, R, F, D, L, B` order (6 rows of 16 characters, ignoring whitespace/newlines when parsing).
-* Updates the 2D net, 3D cube, sticker counter, and solvability diagnostics live as you type.
-
-
-* **Solvability Checker (`is_4x4_solvable`):**
-* Validates exact sticker counts (16 per color) and center sticker counts (4 per color across the 24 inner centers).
-* Checks corner piece validity, uniqueness, and corner twist sum modulo 3 using `W`/`Y` reference stickers.
-* Validates all 24 wing edge pieces (accounting for twin wings per edge pair) and checks slot sticker orientation.
-* Verifies permutation parity alignment (`corner_swaps % 2 === wing_swaps % 2`).
-
-
-* **Helper Controls:**
-* **Reset Solved:** Restores the solved 96-sticker state.
-* **Random Scramble:** Applies outer and inner slice turns (`U`, `R`, `F`, `D`, `L`, `B` and lowercase inner slices) from a solved state.
-* **Check Solvability:** Re-runs validation and displays pass/fail status with detailed checks.
-
-
-
-## Usage
-
-1. Save the HTML code as an `.html` file (for example, `cube-4x4.html`).
-2. Open the file directly in any modern web browser—no build step or external server required.
+1. Save the HTML implementation as an `.html` file (for example, `index.html`).
+2. Open the file in any modern web browser. No external dependencies or build tools are required.
 
 ---
 
