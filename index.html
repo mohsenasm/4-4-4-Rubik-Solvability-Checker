@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4×4×4 Rubik's Cube Visualizer & Solvability Checker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --warn: #f59e0b;
+
+      --c-W: #f8fafc;
+      --c-R: #ef4444;
+      --c-G: #22c55e;
+      --c-Y: #facc15;
+      --c-O: #f97316;
+      --c-B: #2563eb;
+      --c-X: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    header p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      background: #334155;
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.08s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    button:hover {
+      background: #475569;
+      border-color: #64748b;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: #0369a1;
+    }
+
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 1050px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    /* 3D Scene */
+    .scene-box {
+      position: relative;
+      height: 400px;
+      background: radial-gradient(circle at 50% 40%, #1e293b 0%, #090d16 80%);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1200px;
+      perspective-origin: 50% 50%;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .scene-box:active {
+      cursor: grabbing;
+    }
+
+    .cube-pivot {
+      width: 220px;
+      height: 220px;
+      position: relative;
+      transform-style: preserve-3d;
+      transform: rotateX(-26deg) rotateY(36deg);
+      will-change: transform;
+    }
+
+    .face-3d {
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 4px;
+      padding: 5px;
+      background: #090d16;
+      border: 1px solid #090d16;
+      border-radius: 8px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transform-style: preserve-3d;
+    }
+
+    .face-U { transform: rotateX(90deg) translateZ(110px); }
+    .face-D { transform: rotateX(-90deg) translateZ(110px); }
+    .face-F { transform: rotateY(0deg) translateZ(110px); }
+    .face-B { transform: rotateY(180deg) translateZ(110px); }
+    .face-R { transform: rotateY(90deg) translateZ(110px); }
+    .face-L { transform: rotateY(-90deg) translateZ(110px); }
+
+    .sticker-3d {
+      border-radius: 4px;
+      border: 1px solid rgba(15, 23, 42, 0.55);
+      cursor: pointer;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transition: filter 0.12s, box-shadow 0.12s;
+    }
+
+    .sticker-3d:hover {
+      filter: brightness(1.14);
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+    }
+
+    /* 2D Net & Brush Selector */
+    .brush-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .brush-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .brush-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: var(--text);
+    }
+
+    .brush-btn:hover {
+      background: #334155;
+    }
+
+    .brush-btn.active {
+      border-color: var(--accent);
+      background: #0c4a6e;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+    }
+
+    .brush-clear {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      background: #1e293b;
+      border: 1px dashed #64748b;
+      color: var(--muted);
+    }
+
+    .brush-clear:hover {
+      color: var(--text);
+      border-style: solid;
+    }
+
+    .brush-status {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .brush-status strong {
+      color: var(--accent);
+    }
+
+    .net-wrapper {
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .net-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(112px, 1fr));
+      gap: 10px;
+      min-width: 470px;
+    }
+
+    .net-slot-empty {
+      visibility: hidden;
+    }
+
+    .face-2d-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .face-2d-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .grid-4x4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      aspect-ratio: 1 / 1;
+    }
+
+    .sticker-2d {
+      border-radius: 3px;
+      border: 1px solid rgba(15, 23, 42, 0.5);
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: rgba(15, 23, 42, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s, filter 0.12s;
+    }
+
+    .sticker-2d:hover {
+      filter: brightness(1.08);
+      transform: scale(1.05);
+    }
+
+    .col-W { background: var(--c-W); }
+    .col-R { background: var(--c-R); }
+    .col-G { background: var(--c-G); }
+    .col-Y { background: var(--c-Y); }
+    .col-O { background: var(--c-O); }
+    .col-B { background: var(--c-B); color: #f8fafc; }
+    .col-X { background: var(--c-X); color: #f8fafc; }
+
+    /* Textarea & Checker */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    textarea#stateInput {
+      width: 100%;
+      height: 158px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1rem;
+      letter-spacing: 0.14em;
+      line-height: 1.5;
+      resize: vertical;
+    }
+
+    textarea#stateInput:focus {
+      outline: 2px solid var(--accent);
+      border-color: var(--accent);
+    }
+
+    .status-banner {
+      border-radius: 10px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      margin-bottom: 12px;
+    }
+
+    .status-banner.pass {
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .status-banner.fail {
+      border-color: var(--err);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .status-title {
+      font-weight: 800;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-banner.pass .status-title { color: #4ade80; }
+    .status-banner.fail .status-title { color: #f87171; }
+
+    .checks-list {
+      margin: 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
+    }
+
+    .check-ok { color: #86efac; }
+    .check-fail { color: #fca5a5; }
+    .check-meta { color: var(--muted); font-size: 0.82rem; }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.25);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>4×4×4 Rubik's Cube Visualizer &amp; Solvability Checker</h1>
+      <p>Click or press W/R/G/Y/O/B to paint 2D tiles (Esc or re-click to deselect) · Click stickers to cycle when unselected</p>
+    </div>
+    <div class="toolbar">
+      <button id="btnReset" type="button">Reset Solved</button>
+      <button id="btnScramble" type="button">Random Scramble</button>
+      <button id="btnCheck" type="button" class="primary">Check Solvability</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Interactive 3D Cube</h2>
+        <button id="btnResetCam" type="button">Reset Camera</button>
+      </div>
+      <div id="sceneBox" class="scene-box" title="Drag to rotate around X and Y axes; click a sticker to cycle color">
+        <div id="cubePivot" class="cube-pivot"></div>
+      </div>
+
+      <div style="margin-top: 18px;">
+        <div class="card-header">
+          <h2 class="card-title">2D Cube Net (U, R, F, D, L, B)</h2>
+          <span class="hint">Hotkeys: W, R, G, Y, O, B · Esc to deselect</span>
+        </div>
+
+        <div class="brush-bar" role="toolbar" aria-label="2D tile color selector">
+          <div id="brushButtons" class="brush-buttons"></div>
+          <div class="brush-buttons">
+            <button id="btnDeselectColor" type="button" class="brush-clear" title="Deselect color brush (Esc)">Deselect</button>
+            <span id="brushStatus" class="brush-status">Mode: <strong>Cycle on Click</strong> (no color selected)</span>
+          </div>
+        </div>
+
+        <div class="net-wrapper">
+          <div id="netGrid" class="net-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">6-Row State Input (96 Stickers: U, R, F, D, L, B)</h2>
+          <span id="charCount" class="hint">96 / 96 stickers</span>
+        </div>
+        <textarea id="stateInput" spellcheck="false" aria-label="6-row 4x4x4 cube state input"></textarea>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Solvability Diagnostics</h2>
+          <span class="hint">Counts · Centers · Corners &amp; Twists · Wings &amp; Parity</span>
+        </div>
+        <div id="statusBanner" class="status-banner">
+          <div id="statusTitle" class="status-title">Ready to validate</div>
+          <div id="statusSummary" class="check-meta">Click "Check Solvability" or edit the cube state.</div>
+        </div>
+        <ul id="checksList" class="checks-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const FACES = ["U", "R", "F", "D", "L", "B"];
+    const COLORS = ["W", "R", "G", "Y", "O", "B"];
+    const COLOR_META = [
+      { code: "W", name: "White", face: "U" },
+      { code: "R", name: "Red", face: "R" },
+      { code: "G", name: "Green", face: "F" },
+      { code: "Y", name: "Yellow", face: "D" },
+      { code: "O", name: "Orange", face: "L" },
+      { code: "B", name: "Blue", face: "B" }
+    ];
+    const SOLVED_FACE_COLOR = { U: "W", R: "R", F: "G", D: "Y", L: "O", B: "B" };
+
+    // Index helper: faceIndex (0..5), r (0..3), c (0..3) -> 0..95
+    const idxOf = (f, r, c) => f * 16 + r * 4 + c;
+
+    function getSolvedState() {
+      const arr = new Array(96);
+      for (let f = 0; f < 6; f++) {
+        const col = SOLVED_FACE_COLOR[FACES[f]];
+        for (let i = 0; i < 16; i++) arr[f * 16 + i] = col;
+      }
+      return arr;
+    }
+
+    function format6Rows(arr) {
+      const rows = [];
+      for (let f = 0; f < 6; f++) {
+        rows.push(arr.slice(f * 16, f * 16 + 16).join(""));
+      }
+      return rows.join("\n");
+    }
+
+    function parseTextareaToArray(text) {
+      const cleaned = text.replace(/\s+/g, "").toUpperCase();
+      const arr = new Array(96).fill("X");
+      for (let i = 0; i < Math.min(96, cleaned.length); i++) {
+        const ch = cleaned[i];
+        arr[i] = COLORS.includes(ch) ? ch : ch;
+      }
+      return { arr, rawLength: cleaned.length, cleaned };
+    }
+
+    let state = getSolvedState();
+    let selectedColor = null;
+
+    // --- DOM References ---
+    const cubePivot = document.getElementById("cubePivot");
+    const sceneBox = document.getElementById("sceneBox");
+    const netGrid = document.getElementById("netGrid");
+    const brushButtonsEl = document.getElementById("brushButtons");
+    const brushStatusEl = document.getElementById("brushStatus");
+    const btnDeselectColor = document.getElementById("btnDeselectColor");
+    const stateInput = document.getElementById("stateInput");
+    const charCount = document.getElementById("charCount");
+    const statusBanner = document.getElementById("statusBanner");
+    const statusTitle = document.getElementById("statusTitle");
+    const statusSummary = document.getElementById("statusSummary");
+    const checksList = document.getElementById("checksList");
+
+    const stickers3D = new Array(96);
+    const stickers2D = new Array(96);
+    const brushBtnMap = {};
+
+    function updateBrushUI() {
+      for (const m of COLOR_META) {
+        const btn = brushBtnMap[m.code];
+        if (!btn) continue;
+        const isActive = selectedColor === m.code;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      }
+      if (selectedColor) {
+        const meta = COLOR_META.find((m) => m.code === selectedColor);
+        brushStatusEl.innerHTML = `Brush: <strong>${meta.code} ${meta.name} (${meta.face})</strong> — click 2D tiles to set`;
+      } else {
+        brushStatusEl.innerHTML = `Mode: <strong>Cycle on Click</strong> (no color selected)`;
+      }
+    }
+
+    function selectColor(code) {
+      if (selectedColor === code) {
+        selectedColor = null;
+      } else if (COLORS.includes(code)) {
+        selectedColor = code;
+      }
+      updateBrushUI();
+    }
+
+    function clearSelectedColor() {
+      selectedColor = null;
+      updateBrushUI();
+    }
+
+    function buildBrushBar() {
+      brushButtonsEl.innerHTML = "";
+      for (const m of COLOR_META) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "brush-btn";
+        btn.setAttribute("aria-pressed", "false");
+        btn.title = `Select ${m.code} ${m.name} (${m.face}) — hotkey ${m.code}`;
+        btn.innerHTML = `<span class="swatch col-${m.code}"></span><span>${m.code} ${m.name} (${m.face})</span>`;
+        btn.addEventListener("click", () => selectColor(m.code));
+        brushButtonsEl.appendChild(btn);
+        brushBtnMap[m.code] = btn;
+      }
+      btnDeselectColor.addEventListener("click", clearSelectedColor);
+      updateBrushUI();
+    }
+
+    function commitStateChange() {
+      stateInput.value = format6Rows(state);
+      syncVisuals();
+      runChecker();
+    }
+
+    function cycleSticker(index) {
+      const cur = state[index];
+      const pos = COLORS.indexOf(cur);
+      const next = COLORS[(pos + 1) % COLORS.length];
+      state[index] = next;
+      commitStateChange();
+    }
+
+    function handle2DTileClick(index) {
+      if (selectedColor) {
+        state[index] = selectedColor;
+        commitStateChange();
+      } else {
+        cycleSticker(index);
+      }
+    }
+
+    // Build 3D Cube
+    function build3DCube() {
+      cubePivot.innerHTML = "";
+      for (let f = 0; f < 6; f++) {
+        const faceEl = document.createElement("div");
+        faceEl.className = `face-3d face-${FACES[f]}`;
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const idx = idxOf(f, r, c);
+            const st = document.createElement("div");
+            st.className = "sticker-3d col-W";
+            st.dataset.idx = String(idx);
+            st.addEventListener("click", (e) => {
+              if (wasDragging) return;
+              e.stopPropagation();
+              cycleSticker(idx);
+            });
+            faceEl.appendChild(st);
+            stickers3D[idx] = st;
+          }
+        }
+        cubePivot.appendChild(faceEl);
+      }
+    }
+
+    // Build 2D Net in standard cross-like grid (4 cols x 3 rows)
+    function build2DNet() {
+      netGrid.innerHTML = "";
+      const layout = [
+        [null, 0, null, null], // U = 0
+        [4, 2, 1, 5],       // L = 4, F = 2, R = 1, B = 5
+        [null, 3, null, null]  // D = 3
+      ];
+      const faceNames = ["Up (U)", "Right (R)", "Front (F)", "Down (D)", "Left (L)", "Back (B)"];
+
+      for (let gr = 0; gr < 3; gr++) {
+        for (let gc = 0; gc < 4; gc++) {
+          const f = layout[gr][gc];
+          if (f === null) {
+            const empty = document.createElement("div");
+            empty.className = "net-slot-empty";
+            netGrid.appendChild(empty);
+            continue;
+          }
+          const box = document.createElement("div");
+          box.className = "face-2d-box";
+          const lbl = document.createElement("div");
+          lbl.className = "face-2d-label";
+          lbl.innerHTML = `<span>${faceNames[f]}</span><span>${SOLVED_FACE_COLOR[FACES[f]]}</span>`;
+          box.appendChild(lbl);
+
+          const g4 = document.createElement("div");
+          g4.className = "grid-4x4";
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 4; c++) {
+              const idx = idxOf(f, r, c);
+              const cell = document.createElement("div");
+              cell.className = "sticker-2d col-W";
+              cell.textContent = "W";
+              cell.title = `${FACES[f]}[${r},${c}] — click to paint selected color or cycle`;
+              cell.addEventListener("click", () => handle2DTileClick(idx));
+              g4.appendChild(cell);
+              stickers2D[idx] = cell;
+            }
+          }
+          box.appendChild(g4);
+          netGrid.appendChild(box);
+        }
+      }
+    }
+
+    function applyColorClass(el, ch) {
+      for (const c of COLORS) el.classList.remove("col-" + c);
+      el.classList.remove("col-X");
+      if (COLORS.includes(ch)) {
+        el.classList.add("col-" + ch);
+      } else {
+        el.classList.add("col-X");
+      }
+    }
+
+    function syncVisuals() {
+      for (let i = 0; i < 96; i++) {
+        const ch = state[i] || "X";
+        applyColorClass(stickers3D[i], ch);
+        applyColorClass(stickers2D[i], ch);
+        stickers2D[i].textContent = ch;
+      }
+      const compactLen = stateInput.value.replace(/\s+/g, "").length;
+      charCount.textContent = `${compactLen} / 96 stickers`;
+    }
+
+    // --- 3D Orbit Camera ---
+    let rotX = -26;
+    let rotY = 36;
+    let isDragging = false;
+    let wasDragging = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    function updateCamera() {
+      cubePivot.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+    }
+
+    sceneBox.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      wasDragging = false;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      sceneBox.setPointerCapture(e.pointerId);
+    });
+
+    sceneBox.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) wasDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      rotY += dx * 0.45;
+      rotX -= dy * 0.45;
+      rotX = Math.max(-89, Math.min(89, rotX));
+      updateCamera();
+    });
+
+    sceneBox.addEventListener("pointerup", () => {
+      isDragging = false;
+      setTimeout(() => { wasDragging = false; }, 0);
+    });
+
+    document.getElementById("btnResetCam").addEventListener("click", () => {
+      rotX = -26;
+      rotY = 36;
+      updateCamera();
+    });
+
+    // --- 4x4x4 Move Engine (for realistic scrambling) ---
+    function rotateFaceCW(arr, f) {
+      const copy = arr.slice();
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          arr[idxOf(f, c, 3 - r)] = copy[idxOf(f, r, c)];
+        }
+      }
+    }
+
+    function applyMoveCW(arr, move) {
+      const base = move[0].toUpperCase();
+      const isInner = move[0] === move[0].toLowerCase();
+      const copy = arr.slice();
+
+      if (base === "R") {
+        if (!isInner) rotateFaceCW(arr, 1);
+        const col = isInner ? 2 : 3;
+        for (let i = 0; i < 4; i++) {
+          arr[idxOf(5, 3 - i, 3 - col)] = copy[idxOf(0, i, col)];
+          arr[idxOf(3, 3 - i, col)] = copy[idxOf(5, i, 3 - col)];
+          arr[idxOf(2, i, col)] = copy[idxOf(3, i, col)];
+          arr[idxOf(0, i, col)] = copy[idxOf(2, i, col)];
+        }
+      } else if (base === "L") {
+        if (!isInner) rotateFaceCW(arr, 4);
+        const col = isInner ? 1 : 0;
+        for (let i = 0; i < 4; i++) {
+          arr[idxOf(2, i, col)] = copy[idxOf(0, i, col)];
+          arr[idxOf(3, i, col)] = copy[idxOf(2, i, col)];
+          arr[idxOf(5, 3 - i, 3 - col)] = copy[idxOf(3, i, col)];
+          arr[idxOf(0, i, col)] = copy[idxOf(5, 3 - i, 3 - col)];
+        }
+      } else if (base === "U") {
+        if (!isInner) rotateFaceCW(arr, 0);
+        const row = isInner ? 1 : 0;
+        for (let c = 0; c < 4; c++) {
+          arr[idxOf(4, row, c)] = copy[idxOf(2, row, c)];
+          arr[idxOf(5, row, c)] = copy[idxOf(4, row, c)];
+          arr[idxOf(1, row, c)] = copy[idxOf(5, row, c)];
+          arr[idxOf(2, row, c)] = copy[idxOf(1, row, c)];
+        }
+      } else if (base === "D") {
+        if (!isInner) rotateFaceCW(arr, 3);
+        const row = isInner ? 2 : 3;
+        for (let c = 0; c < 4; c++) {
+          arr[idxOf(1, row, c)] = copy[idxOf(2, row, c)];
+          arr[idxOf(5, row, c)] = copy[idxOf(1, row, c)];
+          arr[idxOf(4, row, c)] = copy[idxOf(5, row, c)];
+          arr[idxOf(2, row, c)] = copy[idxOf(4, row, c)];
+        }
+      } else if (base === "F") {
+        if (!isInner) rotateFaceCW(arr, 2);
+        const k = isInner ? 1 : 0;
+        for (let i = 0; i < 4; i++) {
+          arr[idxOf(1, i, 3 - k)] = copy[idxOf(0, 3 - k, i)];
+          arr[idxOf(3, k, 3 - i)] = copy[idxOf(1, i, 3 - k)];
+          arr[idxOf(4, 3 - i, k)] = copy[idxOf(3, k, 3 - i)];
+          arr[idxOf(0, 3 - k, i)] = copy[idxOf(4, 3 - i, k)];
+        }
+      } else if (base === "B") {
+        if (!isInner) rotateFaceCW(arr, 5);
+        const k = isInner ? 1 : 0;
+        for (let i = 0; i < 4; i++) {
+          arr[idxOf(4, 3 - i, k)] = copy[idxOf(0, k, 3 - i)];
+          arr[idxOf(3, 3 - k, 3 - i)] = copy[idxOf(4, 3 - i, k)];
+          arr[idxOf(1, i, 3 - k)] = copy[idxOf(3, 3 - k, 3 - i)];
+          arr[idxOf(0, k, 3 - i)] = copy[idxOf(1, i, 3 - k)];
+        }
+      }
+    }
+
+    function applyMove(arr, moveStr) {
+      const base = moveStr[0];
+      const mod = moveStr.slice(1);
+      const turns = mod === "2" ? 2 : mod === "'" ? 3 : 1;
+      for (let t = 0; t < turns; t++) applyMoveCW(arr, base);
+    }
+
+    function randomScramble(turnsCount = 28) {
+      const axes = ["U", "R", "F", "D", "L", "B", "u", "r", "f", "d", "l", "b"];
+      const mods = ["", "'", "2"];
+      const arr = getSolvedState();
+      let prevAxis = "";
+      for (let i = 0; i < turnsCount; i++) {
+        let ax;
+        do {
+          ax = axes[Math.floor(Math.random() * axes.length)];
+        } while (ax.toUpperCase() === prevAxis);
+        prevAxis = ax.toUpperCase();
+        const mod = mods[Math.floor(Math.random() * mods.length)];
+        applyMove(arr, ax + mod);
+      }
+      return arr;
+    }
+
+    // --- Solvability Checker: is_4x4_solvable ---
+    const CORNER_SLOTS = [
+      { name: "UFR", idxs: [idxOf(0,3,3), idxOf(2,0,3), idxOf(1,0,0)], colors: ["W", "G", "R"] },
+      { name: "UFL", idxs: [idxOf(0,3,0), idxOf(2,0,0), idxOf(4,0,3)], colors: ["W", "G", "O"] },
+      { name: "UBL", idxs: [idxOf(0,0,0), idxOf(5,0,3), idxOf(4,0,0)], colors: ["W", "B", "O"] },
+      { name: "UBR", idxs: [idxOf(0,0,3), idxOf(5,0,0), idxOf(1,0,3)], colors: ["W", "B", "R"] },
+      { name: "DFR", idxs: [idxOf(3,0,3), idxOf(2,3,3), idxOf(1,3,0)], colors: ["Y", "G", "R"] },
+      { name: "DFL", idxs: [idxOf(3,0,0), idxOf(2,3,0), idxOf(4,3,3)], colors: ["Y", "G", "O"] },
+      { name: "DBL", idxs: [idxOf(3,3,0), idxOf(5,3,3), idxOf(4,3,0)], colors: ["Y", "B", "O"] },
+      { name: "DBR", idxs: [idxOf(3,3,3), idxOf(5,3,0), idxOf(1,3,3)], colors: ["Y", "B", "R"] }
+    ];
+
+    const WING_SLOTS = [
+      { name: "UF_a", i1: idxOf(0,3,1), i2: idxOf(2,0,1) },
+      { name: "UF_b", i1: idxOf(0,3,2), i2: idxOf(2,0,2) },
+      { name: "UR_a", i1: idxOf(0,2,3), i2: idxOf(1,0,1) },
+      { name: "UR_b", i1: idxOf(0,1,3), i2: idxOf(1,0,2) },
+      { name: "UB_a", i1: idxOf(0,0,1), i2: idxOf(5,0,2) },
+      { name: "UB_b", i1: idxOf(0,0,2), i2: idxOf(5,0,1) },
+      { name: "UL_a", i1: idxOf(0,1,0), i2: idxOf(4,0,1) },
+      { name: "UL_b", i1: idxOf(0,2,0), i2: idxOf(4,0,2) },
+      { name: "FR_a", i1: idxOf(2,1,3), i2: idxOf(1,1,0) },
+      { name: "FR_b", i1: idxOf(2,2,3), i2: idxOf(1,2,0) },
+      { name: "FL_a", i1: idxOf(2,1,0), i2: idxOf(4,1,3) },
+      { name: "FL_b", i1: idxOf(2,2,0), i2: idxOf(4,2,3) },
+      { name: "BR_a", i1: idxOf(5,1,0), i2: idxOf(1,1,3) },
+      { name: "BR_b", i1: idxOf(5,2,0), i2: idxOf(1,2,3) },
+      { name: "BL_a", i1: idxOf(5,1,3), i2: idxOf(4,1,0) },
+      { name: "BL_b", i1: idxOf(5,2,3), i2: idxOf(4,2,0) },
+      { name: "DF_a", i1: idxOf(3,0,1), i2: idxOf(2,3,1) },
+      { name: "DF_b", i1: idxOf(3,0,2), i2: idxOf(2,3,2) },
+      { name: "DR_a", i1: idxOf(3,1,3), i2: idxOf(1,3,1) },
+      { name: "DR_b", i1: idxOf(3,2,3), i2: idxOf(1,3,2) },
+      { name: "DB_a", i1: idxOf(3,3,1), i2: idxOf(5,3,2) },
+      { name: "DB_b", i1: idxOf(3,3,2), i2: idxOf(5,3,1) },
+      { name: "DL_a", i1: idxOf(3,2,0), i2: idxOf(4,3,1) },
+      { name: "DL_b", i1: idxOf(3,1,0), i2: idxOf(4,3,2) }
+    ];
+
+    const CENTER_INDICES = [
+      idxOf(0,1,1), idxOf(0,1,2), idxOf(0,2,1), idxOf(0,2,2),
+      idxOf(1,1,1), idxOf(1,1,2), idxOf(1,2,1), idxOf(1,2,2),
+      idxOf(2,1,1), idxOf(2,1,2), idxOf(2,2,1), idxOf(2,2,2),
+      idxOf(3,1,1), idxOf(3,1,2), idxOf(3,2,1), idxOf(3,2,2),
+      idxOf(4,1,1), idxOf(4,1,2), idxOf(4,2,1), idxOf(4,2,2),
+      idxOf(5,1,1), idxOf(5,1,2), idxOf(5,2,1), idxOf(5,2,2)
+    ];
+
+    function permutationSwaps(perm) {
+      const n = perm.length;
+      const visited = new Array(n).fill(false);
+      let cycles = 0;
+      for (let i = 0; i < n; i++) {
+        if (visited[i]) continue;
+        cycles++;
+        let cur = i;
+        while (!visited[cur]) {
+          visited[cur] = true;
+          cur = perm[cur];
+        }
+      }
+      return n - cycles;
+    }
+
+    function is_4x4_solvable(cubeArr, rawLength) {
+      const details = [];
+
+      if (rawLength !== 96) {
+        return {
+          solvable: false,
+          reason: `Expected exactly 96 color characters (6 rows of 16), found ${rawLength}.`,
+          details: [{ ok: false, text: `Sticker count is ${rawLength}; must be 96.` }]
+        };
+      }
+
+      const counts = { W: 0, R: 0, G: 0, Y: 0, O: 0, B: 0 };
+      for (const ch of cubeArr) {
+        if (!COLORS.includes(ch)) {
+          return {
+            solvable: false,
+            reason: `Invalid color character "${ch}" found. Allowed: W, R, G, Y, O, B.`,
+            details: [{ ok: false, text: `Invalid symbol "${ch}" in state.` }]
+          };
+        }
+        counts[ch]++;
+      }
+
+      const countsOk = COLORS.every((c) => counts[c] === 16);
+      details.push({
+        ok: countsOk,
+        text: countsOk
+          ? "Sticker counts valid: 16 of each color (W, R, G, Y, O, B)."
+          : `Sticker counts invalid: ${COLORS.map((c) => `${c}=${counts[c]}`).join(", ")} (need 16 each).`
+      });
+
+      const centerCounts = { W: 0, R: 0, G: 0, Y: 0, O: 0, B: 0 };
+      for (const idx of CENTER_INDICES) centerCounts[cubeArr[idx]]++;
+      const centersOk = COLORS.every((c) => centerCounts[c] === 4);
+      details.push({
+        ok: centersOk,
+        text: centersOk
+          ? "Center sticker counts valid: 4 of each color across all 24 center pieces."
+          : `Center counts invalid: ${COLORS.map((c) => `${c}=${centerCounts[c]}`).join(", ")} (need 4 each).`
+      });
+
+      if (!countsOk || !centersOk) {
+        return {
+          solvable: false,
+          reason: !countsOk
+            ? "Each color must appear exactly 16 times."
+            : "Each color must appear exactly 4 times among the 24 center stickers.",
+          details
+        };
+      }
+
+      const canonicalCornerKeys = CORNER_SLOTS.map((cs) => cs.colors.slice().sort().join(""));
+      const cornerPerm = new Array(8);
+      let twistSum = 0;
+      let cornersValid = true;
+      let cornerErrorMsg = "";
+
+      for (let s = 0; s < 8; s++) {
+        const slot = CORNER_SLOTS[s];
+        const sc = slot.idxs.map((i) => cubeArr[i]);
+        const key = sc.slice().sort().join("");
+        const pieceIdx = canonicalCornerKeys.indexOf(key);
+        if (pieceIdx === -1) {
+          cornersValid = false;
+          cornerErrorMsg = `Corner slot ${slot.name} has invalid color combination [${sc.join(", ")}].`;
+          break;
+        }
+        if (cornerPerm.includes(pieceIdx)) {
+          cornersValid = false;
+          cornerErrorMsg = `Duplicate corner piece detected (${key}).`;
+          break;
+        }
+        cornerPerm[s] = pieceIdx;
+
+        const wyPos = sc.findIndex((col) => col === "W" || col === "Y");
+        if (wyPos === -1) {
+          cornersValid = false;
+          cornerErrorMsg = `Corner slot ${slot.name} lacks a W/Y reference sticker.`;
+          break;
+        }
+        twistSum += wyPos;
+      }
+
+      if (!cornersValid) {
+        details.push({ ok: false, text: cornerErrorMsg });
+        return { solvable: false, reason: cornerErrorMsg, details };
+      }
+
+      const twistOk = twistSum % 3 === 0;
+      details.push({
+        ok: true,
+        text: "All 8 corner pieces match standard color combinations with no duplicates."
+      });
+      details.push({
+        ok: twistOk,
+        text: twistOk
+          ? `Corner orientation twist sum is ${twistSum} (divisible by 3).`
+          : `Corner twist sum is ${twistSum}, which is not divisible by 3 (remainder ${twistSum % 3}).`
+      });
+
+      if (!twistOk) {
+        return {
+          solvable: false,
+          reason: `Corner twist sum (${twistSum}) is not divisible by 3.`,
+          details
+        };
+      }
+
+      const solvedState = getSolvedState();
+      const wingPerm = new Array(24);
+      const usedPieceIds = new Set();
+      let wingsValid = true;
+      let wingErrorMsg = "";
+
+      for (let w = 0; w < 24; w++) {
+        const ws = WING_SLOTS[w];
+        const a = cubeArr[ws.i1];
+        const b = cubeArr[ws.i2];
+
+        const orientedCandidates = [];
+        const flippedCandidates = [];
+        for (let p = 0; p < 24; p++) {
+          const sa = solvedState[WING_SLOTS[p].i1];
+          const sb = solvedState[WING_SLOTS[p].i2];
+          if (sa === a && sb === b) orientedCandidates.push(p);
+          else if (sa === b && sb === a) flippedCandidates.push(p);
+        }
+
+        if (orientedCandidates.length > 0) {
+          const available = orientedCandidates.find((p) => !usedPieceIds.has(p));
+          if (available === undefined) {
+            wingsValid = false;
+            wingErrorMsg = `More than 2 wing pieces with color pair "${a}${b}" present (exceeds 2 twin wings).`;
+            break;
+          }
+          usedPieceIds.add(available);
+          wingPerm[w] = available;
+        } else if (flippedCandidates.length > 0) {
+          wingsValid = false;
+          wingErrorMsg = `Wing edge at slot ${ws.name} is flipped ("${a}${b}" instead of "${b}${a}").`;
+          break;
+        } else {
+          wingsValid = false;
+          wingErrorMsg = `Invalid wing edge color pair "${a}${b}" at slot ${ws.name}.`;
+          break;
+        }
+      }
+
+      details.push({
+        ok: wingsValid,
+        text: wingsValid
+          ? "All 24 wing pieces (2 twin wings per edge pair) are valid and oriented properly."
+          : wingErrorMsg
+      });
+
+      if (!wingsValid) {
+        return { solvable: false, reason: wingErrorMsg, details };
+      }
+
+      const cornerSwaps = permutationSwaps(cornerPerm);
+      const wingSwaps = permutationSwaps(wingPerm);
+      const parityOk = (cornerSwaps % 2) === (wingSwaps % 2);
+
+      details.push({
+        ok: parityOk,
+        text: parityOk
+          ? `Permutation parity matches: corner swaps = ${cornerSwaps} (mod 2 = ${cornerSwaps % 2}), wing swaps = ${wingSwaps} (mod 2 = ${wingSwaps % 2}).`
+          : `Parity mismatch: corner swaps = ${cornerSwaps} (mod 2 = ${cornerSwaps % 2}) vs. wing swaps = ${wingSwaps} (mod 2 = ${wingSwaps % 2}).`
+      });
+
+      if (!parityOk) {
+        return {
+          solvable: false,
+          reason: `Permutation parity mismatch (corner parity ${cornerSwaps % 2} vs. wing parity ${wingSwaps % 2}).`,
+          details
+        };
+      }
+
+      return {
+        solvable: true,
+        reason: "Cube state satisfies all 4×4×4 invariants (counts, centers, corners/twists, wings, and parity).",
+        details
+      };
+    }
+
+    function runChecker() {
+      const parsed = parseTextareaToArray(stateInput.value);
+      const res = is_4x4_solvable(parsed.arr, parsed.rawLength);
+
+      statusBanner.classList.remove("pass", "fail");
+      statusBanner.classList.add(res.solvable ? "pass" : "fail");
+      statusTitle.textContent = res.solvable ? "SOLVABLE (PASS)" : "UNSOLVABLE (FAIL)";
+      statusSummary.textContent = res.reason;
+
+      checksList.innerHTML = "";
+      for (const item of res.details) {
+        const li = document.createElement("li");
+        li.className = item.ok ? "check-ok" : "check-fail";
+        li.textContent = item.text;
+        checksList.appendChild(li);
+      }
+    }
+
+    // --- Event Listeners ---
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const active = document.activeElement;
+      const isTyping = active && (active.tagName === "TEXTAREA" || active.tagName === "INPUT" || active.isContentEditable);
+      if (isTyping) return;
+
+      if (e.key === "Escape") {
+        if (selectedColor !== null) {
+          clearSelectedColor();
+        }
+        return;
+      }
+
+      const upper = e.key.toUpperCase();
+      if (COLORS.includes(upper)) {
+        e.preventDefault();
+        selectColor(upper);
+      }
+    });
+
+    stateInput.addEventListener("input", () => {
+      const parsed = parseTextareaToArray(stateInput.value);
+      state = parsed.arr;
+      syncVisuals();
+      runChecker();
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      state = getSolvedState();
+      commitStateChange();
+    });
+
+    document.getElementById("btnScramble").addEventListener("click", () => {
+      state = randomScramble(28);
+      commitStateChange();
+    });
+
+    document.getElementById("btnCheck").addEventListener("click", runChecker);
+
+    // --- Init ---
+    buildBrushBar();
+    build3DCube();
+    build2DNet();
+    stateInput.value = format6Rows(state);
+    syncVisuals();
+    runChecker();
+  </script>
+</body>
+</html>
