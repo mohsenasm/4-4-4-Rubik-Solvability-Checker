@@ -2,18 +2,6 @@
 
 Thanks for your interest in contributing! The easiest way to contribute is to **add a new cube design to the gallery**.
 
-## Quick start
-
-1. **Fork** this repository and clone your fork.
-2. Serve the project folder with any static web server (this is required because browsers block `fetch()` of local files opened via `file://`):
-
-   ```bash
-   python3 -m http.server 8000
-   ```
-
-3. Open <http://localhost:8000/index.html> in your browser.
-4. Scroll to the **Design Gallery** at the bottom and verify your changes appear there.
-
 ## Adding a new design
 
 All designs live in [`gallery.txt`](./gallery.txt) next to `index.html`. Designs are separated by a line containing only `---`. Each design is a block like this:
@@ -56,9 +44,8 @@ Within each face line, the 16 characters are read left-to-right, top-to-bottom (
 
 ### Validating your design
 
-1. Load the updated `gallery.txt` in the visualizer (via a local server).
-2. Find your design in the gallery and click it — it should load into the 3D and 2D views.
-3. The **Solvability Diagnostics** panel will tell you whether the state is a physically solvable 4×4×4 cube. **Designs must be solvable** — make sure the checker passes before submitting.
+1. Open the [website](https://asemanmanzar.ir/4x4x4-Rubiks-Cube-Solvability-Checker/) and paste the state into the **State Input** text box.
+2. The **Solvability Diagnostics** panel will tell you whether the state is a physically solvable 4×4×4 cube. **Designs must be solvable** — make sure the checker passes before submitting.
 
 ## Submitting your change
 
@@ -72,7 +59,7 @@ This project is intentionally a **single-file, zero-dependency** HTML applicatio
 
 - Keep it self-contained — no external scripts, stylesheets, or build steps.
 - Match the existing code style.
-- Test with the local server, not `file://`.
+- Test with the local server (e.g. `python3 -m http.server 8000`), not `file://`.
 
 ## License
 
