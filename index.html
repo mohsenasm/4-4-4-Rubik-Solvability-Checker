@@ -104,12 +104,38 @@
       margin: 0 auto;
       padding: 20px;
       display: grid;
-      grid-template-columns: 1.05fr 1.15fr;
+      grid-template-columns: 1fr;
       gap: 20px;
     }
 
+    .main-full {
+      grid-column: 1 / -1;
+    }
+
+    .views-row {
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr;
+      gap: 16px;
+      align-items: start;
+      margin-top: 14px;
+    }
+
+    .view-col {
+      min-width: 0;
+    }
+
+    .view-subhead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
     @media (max-width: 1050px) {
-      main {
+      .views-row {
         grid-template-columns: 1fr;
       }
     }
@@ -162,6 +188,10 @@
 
     .scene-box:active {
       cursor: grabbing;
+    }
+
+    .scene-box.has-brush .sticker-3d {
+      cursor: pointer;
     }
 
     .cube-pivot {
@@ -344,12 +374,6 @@
     .col-X { background: var(--c-X); color: #f8fafc; }
 
     /* Textarea & Checker */
-    .right-col {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
     textarea#stateInput {
       width: 100%;
       height: 158px;
@@ -420,13 +444,141 @@
       display: inline-block;
       flex-shrink: 0;
     }
+
+    /* Design Gallery */
+    .gallery-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .gallery-hint {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .gallery-cta {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-decoration: none;
+      padding: 6px 12px;
+      border: 1px solid var(--accent);
+      border-radius: 7px;
+      background: rgba(56, 189, 248, 0.08);
+      transition: background 0.12s;
+    }
+
+    .gallery-cta:hover {
+      background: rgba(56, 189, 248, 0.2);
+    }
+
+    .gallery-source-note {
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border: 1px dashed var(--warn);
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.08);
+      color: var(--warn);
+      font-size: 0.82rem;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+      gap: 14px;
+    }
+
+    .gallery-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 8px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+      font: inherit;
+      color: var(--text);
+    }
+
+    .gallery-item:hover {
+      border-color: var(--accent);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 22px rgba(56, 189, 248, 0.2);
+    }
+
+    .gallery-item:active {
+      transform: translateY(-1px);
+    }
+
+    .gallery-name {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .mini-scene {
+      position: relative;
+      width: 128px;
+      height: 128px;
+      background: radial-gradient(circle at 50% 40%, #1e293b 0%, #090d16 80%);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 600px;
+      overflow: hidden;
+    }
+
+    .mini-pivot {
+      width: 88px;
+      height: 88px;
+      position: relative;
+      transform-style: preserve-3d;
+      transform: rotateX(-26deg) rotateY(36deg);
+    }
+
+    .mini-face {
+      position: absolute;
+      width: 88px;
+      height: 88px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 2px;
+      padding: 2px;
+      background: #090d16;
+      border: 1px solid #090d16;
+      border-radius: 5px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transform-style: preserve-3d;
+    }
+
+    .mini-face-U { transform: rotateX(90deg) translateZ(44px); }
+    .mini-face-D { transform: rotateX(-90deg) translateZ(44px); }
+    .mini-face-F { transform: rotateY(0deg) translateZ(44px); }
+    .mini-face-B { transform: rotateY(180deg) translateZ(44px); }
+    .mini-face-R { transform: rotateY(90deg) translateZ(44px); }
+    .mini-face-L { transform: rotateY(-90deg) translateZ(44px); }
+
+    .mini-sticker {
+      border-radius: 2px;
+      border: 1px solid rgba(15, 23, 42, 0.5);
+    }
   </style>
 </head>
 <body>
   <header>
     <div>
       <h1>4×4×4 Rubik's Cube Visualizer &amp; Solvability Checker</h1>
-      <p>Click or press W/R/G/Y/O/B to paint 2D tiles (Esc or re-click to deselect) · Click stickers to cycle when unselected</p>
+      <p>Press W/R/G/Y/O/B to pick a color, then click 3D or 2D stickers to paint (Esc or re-click to deselect) · No color selected = click to cycle</p>
     </div>
     <div class="toolbar">
       <button id="btnReset" type="button">Reset Solved</button>
@@ -436,55 +588,74 @@
   </header>
 
   <main>
-    <section class="card">
+    <section class="card main-full">
       <div class="card-header">
-        <h2 class="card-title">Interactive 3D Cube</h2>
-        <button id="btnResetCam" type="button">Reset Camera</button>
-      </div>
-      <div id="sceneBox" class="scene-box" title="Drag to rotate around X and Y axes; click a sticker to cycle color">
-        <div id="cubePivot" class="cube-pivot"></div>
+        <h2 class="card-title">Cube Views — 3D &amp; 2D Net</h2>
+        <span class="hint">Pick a color (W/R/G/Y/O/B), then click any sticker to paint · Esc to deselect · No color selected = click to cycle</span>
       </div>
 
-      <div style="margin-top: 18px;">
-        <div class="card-header">
-          <h2 class="card-title">2D Cube Net (U, R, F, D, L, B)</h2>
-          <span class="hint">Hotkeys: W, R, G, Y, O, B · Esc to deselect</span>
+      <div class="brush-bar" role="toolbar" aria-label="Sticker color selector">
+        <div data-brush-buttons class="brush-buttons"></div>
+        <div class="brush-buttons">
+          <button type="button" class="brush-clear brush-deselect" title="Deselect color brush (Esc)">Deselect</button>
+          <span class="brush-status">Mode: <strong>Cycle on Click</strong> (no color selected)</span>
         </div>
+      </div>
 
-        <div class="brush-bar" role="toolbar" aria-label="2D tile color selector">
-          <div id="brushButtons" class="brush-buttons"></div>
-          <div class="brush-buttons">
-            <button id="btnDeselectColor" type="button" class="brush-clear" title="Deselect color brush (Esc)">Deselect</button>
-            <span id="brushStatus" class="brush-status">Mode: <strong>Cycle on Click</strong> (no color selected)</span>
+      <div class="views-row">
+        <div class="view-col">
+          <div class="view-subhead">
+            <span>Interactive 3D Cube</span>
+            <button id="btnResetCam" type="button">Reset Camera</button>
+          </div>
+          <div id="sceneBox" class="scene-box" title="Drag to rotate; click a sticker to paint selected color or cycle">
+            <div id="cubePivot" class="cube-pivot"></div>
           </div>
         </div>
 
-        <div class="net-wrapper">
-          <div id="netGrid" class="net-grid"></div>
+        <div class="view-col">
+          <div class="view-subhead">
+            <span>2D Cube Net (U, R, F, D, L, B)</span>
+            <span class="hint">Hotkeys: W, R, G, Y, O, B</span>
+          </div>
+          <div class="net-wrapper">
+            <div id="netGrid" class="net-grid"></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="right-col">
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">6-Row State Input (96 Stickers: U, R, F, D, L, B)</h2>
-          <span id="charCount" class="hint">96 / 96 stickers</span>
-        </div>
-        <textarea id="stateInput" spellcheck="false" aria-label="6-row 4x4x4 cube state input"></textarea>
+    <section class="card main-full">
+      <div class="card-header">
+        <h2 class="card-title">6-Row State Input (96 Stickers: U, R, F, D, L, B)</h2>
+        <span id="charCount" class="hint">96 / 96 stickers</span>
       </div>
+      <textarea id="stateInput" spellcheck="false" aria-label="6-row 4x4x4 cube state input"></textarea>
+    </section>
 
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">Solvability Diagnostics</h2>
-          <span class="hint">Counts · Centers · Corners &amp; Twists · Wings &amp; Parity</span>
-        </div>
-        <div id="statusBanner" class="status-banner">
-          <div id="statusTitle" class="status-title">Ready to validate</div>
-          <div id="statusSummary" class="check-meta">Click "Check Solvability" or edit the cube state.</div>
-        </div>
-        <ul id="checksList" class="checks-list"></ul>
+    <section class="card main-full">
+      <div class="card-header">
+        <h2 class="card-title">Solvability Diagnostics</h2>
+        <span class="hint">Counts · Centers · Corners &amp; Twists · Wings &amp; Parity</span>
       </div>
+      <div id="statusBanner" class="status-banner">
+        <div id="statusTitle" class="status-title">Ready to validate</div>
+        <div id="statusSummary" class="check-meta">Click "Check Solvability" or edit the cube state.</div>
+      </div>
+      <ul id="checksList" class="checks-list"></ul>
+    </section>
+
+    <section class="card main-full">
+      <div class="card-header">
+        <h2 class="card-title">Design Gallery</h2>
+        <span class="hint">Click any design to load it into the views above</span>
+      </div>
+      <div class="gallery-bar">
+        <span class="gallery-hint">Premade cube designs rendered as live 3D previews — click one to load it.</span>
+        <a id="galleryGithubLink" class="gallery-cta" href="#" target="_blank" rel="noopener">&#9733; Submit your design on GitHub</a>
+      </div>
+      <div id="gallerySourceNote" class="gallery-source-note" style="display:none;"></div>
+      <div id="galleryGrid" class="gallery-grid" aria-label="Cube design gallery"></div>
     </section>
   </main>
   <script>
@@ -537,9 +708,6 @@
     const cubePivot = document.getElementById("cubePivot");
     const sceneBox = document.getElementById("sceneBox");
     const netGrid = document.getElementById("netGrid");
-    const brushButtonsEl = document.getElementById("brushButtons");
-    const brushStatusEl = document.getElementById("brushStatus");
-    const btnDeselectColor = document.getElementById("btnDeselectColor");
     const stateInput = document.getElementById("stateInput");
     const charCount = document.getElementById("charCount");
     const statusBanner = document.getElementById("statusBanner");
@@ -549,22 +717,23 @@
 
     const stickers3D = new Array(96);
     const stickers2D = new Array(96);
-    const brushBtnMap = {};
 
     function updateBrushUI() {
-      for (const m of COLOR_META) {
-        const btn = brushBtnMap[m.code];
-        if (!btn) continue;
-        const isActive = selectedColor === m.code;
+      document.querySelectorAll(".brush-btn[data-color]").forEach((btn) => {
+        const isActive = selectedColor === btn.dataset.color;
         btn.classList.toggle("active", isActive);
         btn.setAttribute("aria-pressed", String(isActive));
-      }
-      if (selectedColor) {
-        const meta = COLOR_META.find((m) => m.code === selectedColor);
-        brushStatusEl.innerHTML = `Brush: <strong>${meta.code} ${meta.name} (${meta.face})</strong> — click 2D tiles to set`;
-      } else {
-        brushStatusEl.innerHTML = `Mode: <strong>Cycle on Click</strong> (no color selected)`;
-      }
+      });
+      const statusHtml = selectedColor
+        ? (() => {
+            const meta = COLOR_META.find((m) => m.code === selectedColor);
+            return `Brush: <strong>${meta.code} ${meta.name} (${meta.face})</strong> — click a sticker to paint`;
+          })()
+        : `Mode: <strong>Cycle on Click</strong> (no color selected)`;
+      document.querySelectorAll(".brush-status").forEach((el) => {
+        el.innerHTML = statusHtml;
+      });
+      sceneBox.classList.toggle("has-brush", !!selectedColor);
     }
 
     function selectColor(code) {
@@ -582,19 +751,24 @@
     }
 
     function buildBrushBar() {
-      brushButtonsEl.innerHTML = "";
-      for (const m of COLOR_META) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "brush-btn";
-        btn.setAttribute("aria-pressed", "false");
-        btn.title = `Select ${m.code} ${m.name} (${m.face}) — hotkey ${m.code}`;
-        btn.innerHTML = `<span class="swatch col-${m.code}"></span><span>${m.code} ${m.name} (${m.face})</span>`;
-        btn.addEventListener("click", () => selectColor(m.code));
-        brushButtonsEl.appendChild(btn);
-        brushBtnMap[m.code] = btn;
-      }
-      btnDeselectColor.addEventListener("click", clearSelectedColor);
+      const containers = document.querySelectorAll("[data-brush-buttons]");
+      containers.forEach((container) => {
+        container.innerHTML = "";
+        for (const m of COLOR_META) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "brush-btn";
+          btn.dataset.color = m.code;
+          btn.setAttribute("aria-pressed", "false");
+          btn.title = `Select ${m.code} ${m.name} (${m.face}) — hotkey ${m.code}`;
+          btn.innerHTML = `<span class="swatch col-${m.code}"></span><span>${m.code} ${m.name} (${m.face})</span>`;
+          btn.addEventListener("click", () => selectColor(m.code));
+          container.appendChild(btn);
+        }
+      });
+      document.querySelectorAll(".brush-deselect").forEach((btn) => {
+        btn.addEventListener("click", clearSelectedColor);
+      });
       updateBrushUI();
     }
 
@@ -612,7 +786,7 @@
       commitStateChange();
     }
 
-    function handle2DTileClick(index) {
+    function handleStickerClick(index) {
       if (selectedColor) {
         state[index] = selectedColor;
         commitStateChange();
@@ -633,11 +807,6 @@
             const st = document.createElement("div");
             st.className = "sticker-3d col-W";
             st.dataset.idx = String(idx);
-            st.addEventListener("click", (e) => {
-              if (wasDragging) return;
-              e.stopPropagation();
-              cycleSticker(idx);
-            });
             faceEl.appendChild(st);
             stickers3D[idx] = st;
           }
@@ -681,7 +850,7 @@
               cell.className = "sticker-2d col-W";
               cell.textContent = "W";
               cell.title = `${FACES[f]}[${r},${c}] — click to paint selected color or cycle`;
-              cell.addEventListener("click", () => handle2DTileClick(idx));
+              cell.addEventListener("click", () => handleStickerClick(idx));
               g4.appendChild(cell);
               stickers2D[idx] = cell;
             }
@@ -713,13 +882,21 @@
       charCount.textContent = `${compactLen} / 96 stickers`;
     }
 
-    // --- 3D Orbit Camera ---
+    // --- 3D Orbit Camera + Tap-to-Paint ---
+    // Taps (press + release with little movement) on a sticker paint/cycle it;
+    // drags rotate the cube. We detect taps inside the pointer flow instead of
+    // relying on `click` events, because setPointerCapture on the scene can
+    // prevent `click` from reaching the sticker in some browsers.
     let rotX = -26;
     let rotY = 36;
     let isDragging = false;
     let wasDragging = false;
     let lastX = 0;
     let lastY = 0;
+    let startCX = 0;
+    let startCY = 0;
+    let downStickerIdx = null;
+    const DRAG_THRESHOLD = 4;
 
     function updateCamera() {
       cubePivot.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
@@ -728,16 +905,23 @@
     sceneBox.addEventListener("pointerdown", (e) => {
       isDragging = true;
       wasDragging = false;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      sceneBox.setPointerCapture(e.pointerId);
+      startCX = lastX = e.clientX;
+      startCY = lastY = e.clientY;
+      const stickerEl = e.target.closest && e.target.closest(".sticker-3d");
+      downStickerIdx = stickerEl ? Number(stickerEl.dataset.idx) : null;
+      try { sceneBox.setPointerCapture(e.pointerId); } catch (_) { /* pointer inactive */ }
     });
 
     sceneBox.addEventListener("pointermove", (e) => {
       if (!isDragging) return;
+      if (!wasDragging) {
+        const totalDx = e.clientX - startCX;
+        const totalDy = e.clientY - startCY;
+        if (Math.abs(totalDx) < DRAG_THRESHOLD && Math.abs(totalDy) < DRAG_THRESHOLD) return;
+        wasDragging = true;
+      }
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
-      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) wasDragging = true;
       lastX = e.clientX;
       lastY = e.clientY;
       rotY += dx * 0.45;
@@ -748,7 +932,23 @@
 
     sceneBox.addEventListener("pointerup", () => {
       isDragging = false;
-      setTimeout(() => { wasDragging = false; }, 0);
+      if (!wasDragging && downStickerIdx !== null) {
+        handleStickerClick(downStickerIdx);
+      }
+      downStickerIdx = null;
+      wasDragging = false;
+    });
+
+    sceneBox.addEventListener("pointercancel", () => {
+      isDragging = false;
+      downStickerIdx = null;
+      wasDragging = false;
+    });
+
+    sceneBox.addEventListener("lostpointercapture", () => {
+      isDragging = false;
+      downStickerIdx = null;
+      wasDragging = false;
     });
 
     document.getElementById("btnResetCam").addEventListener("click", () => {
@@ -1162,6 +1362,184 @@
 
     document.getElementById("btnCheck").addEventListener("click", runChecker);
 
+    // --- Design Gallery ---
+    // Replace with your repository URL to enable the "Submit your design" link.
+    const GITHUB_REPO_URL = "https://github.com/your-username/4x4-rubiks-cube";
+
+    // Built-in fallback used when gallery.txt cannot be fetched (e.g. when the
+    // page is opened directly via file://). Keep this in sync with gallery.txt.
+    const DEFAULT_GALLERY_TEXT = `name: Solved
+description: The classic solved 4x4x4 cube with six solid faces.
+
+WWWWWWWWWWWWWWWW
+RRRRRRRRRRRRRRRR
+GGGGGGGGGGGGGGGG
+YYYYYYYYYYYYYYYY
+OOOOOOOOOOOOOOOO
+BBBBBBBBBBBBBBBB
+---
+name: Checkerboard
+description: Each face is a checkerboard of its color and the opposite face's color.
+
+WYWYYWYWWYWYYWYW
+ROROORORROROOROR
+GBGBBGBGGBGBBGBG
+YWYWWYWYYWYWWYWY
+ORORROROORORRORO
+BGBGGBGBBGBGGBGB
+---
+name: Vertical Stripes
+description: Alternating vertical stripes using each face's color and its opposite.
+
+WYWYWYWYWYWYWYWY
+RORORORORORORORO
+GBGBGBGBGBGBGBGB
+YWYWYWYWYWYWYWYW
+OROROROROROROROR
+BGBGBGBGBGBGBGBG
+---
+name: Center Dot
+description: A 2x2 dot of the opposite color sits in the center of every face.
+
+WWWWWYYWWYYWWWWW
+RRRRROORROORRRRR
+GGGGGBBGGBBGGGGG
+YYYYYWWYYWWYYYYY
+OOOOORROORROOOOO
+BBBBBGGBBGGBBBBB
+---
+name: Corner Dots
+description: The four corners of each face take the opposite face's color.
+
+YWWYWWWWWWWWYWWY
+ORRORRRRRRRRORRO
+BGGBGGGGGGGGBGGB
+WYYWYYYYYYYYWYYW
+ROOROOOOOOOOROOR
+GBBGBBBBBBBBGBBG
+---
+name: Rainbow Rows
+description: Every row cycles through all six colors for a rainbow banded look.
+
+WWWWRRRRGGGGYYYY
+RRRRGGGGYYYYOOOO
+GGGGYYYYOOOOBBBB
+YYYYOOOOBBBBWWWW
+OOOOBBBBWWWWRRRR
+BBBBWWWWRRRRGGGG
+`;
+
+    // Parse gallery text into design entries.
+    // Each entry: { name, description, state: [96 chars] }.
+    // Blocks are separated by a line of "---". Within a block, "name:" and
+    // "description:" lines set metadata; any other lines consisting only of
+    // W/R/G/Y/O/B are collected as the sticker state.
+    function parseGallery(text) {
+      const blocks = text.split(/^---\s*$/m);
+      const entries = [];
+      for (let raw of blocks) {
+        raw = raw.trim();
+        if (!raw) continue;
+        const lines = raw.split(/\r?\n/);
+        let name = "Untitled", description = "";
+        const stateChars = [];
+        for (let line of lines) {
+          const trimmed = line.trim();
+          const nameMatch = trimmed.match(/^(?:name|title)\s*:\s*(.+)$/i);
+          if (nameMatch) { name = nameMatch[1].trim(); continue; }
+          const descMatch = trimmed.match(/^(?:description|desc)\s*:\s*(.*)$/i);
+          if (descMatch) { description = descMatch[1].trim(); continue; }
+          if (trimmed && /^[WRGYOB]+$/i.test(trimmed)) {
+            stateChars.push(trimmed.toUpperCase());
+          }
+        }
+        const flat = stateChars.join("");
+        if (flat.length === 96) {
+          entries.push({ name, description, state: flat.split("") });
+        }
+      }
+      return entries;
+    }
+
+    // Build a small static 3D cube preview into `container` from a state array.
+    function buildMiniCube(container, stateArr) {
+      container.innerHTML = "";
+      const pivot = document.createElement("div");
+      pivot.className = "mini-pivot";
+      for (let f = 0; f < 6; f++) {
+        const faceEl = document.createElement("div");
+        faceEl.className = `mini-face mini-face-${FACES[f]}`;
+        for (let i = 0; i < 16; i++) {
+          const idx = f * 16 + i;
+          const st = document.createElement("div");
+          st.className = "mini-sticker";
+          applyColorClass(st, stateArr[idx] || "X");
+          faceEl.appendChild(st);
+        }
+        pivot.appendChild(faceEl);
+      }
+      container.appendChild(pivot);
+    }
+
+    function loadGalleryDesign(entry) {
+      state = entry.state.slice();
+      commitStateChange();
+      document.getElementById("sceneBox").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function renderGallery(entries, fromFile) {
+      const grid = document.getElementById("galleryGrid");
+      const note = document.getElementById("gallerySourceNote");
+      grid.innerHTML = "";
+      if (fromFile) {
+        note.style.display = "none";
+      } else {
+        note.style.display = "block";
+        note.textContent = "Showing built-in designs. Open this page via a local web server (e.g. \"python3 -m http.server\") or GitHub Pages to load gallery.txt and any community-submitted designs.";
+      }
+      if (entries.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "hint";
+        empty.textContent = "No valid designs found in gallery.txt. Each design needs 6 rows of 16 stickers (W/R/G/Y/O/B) — 96 total.";
+        grid.appendChild(empty);
+        return;
+      }
+      for (const entry of entries) {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "gallery-item";
+        item.title = entry.description ? `${entry.name} — ${entry.description}` : entry.name;
+        const scene = document.createElement("div");
+        scene.className = "mini-scene";
+        buildMiniCube(scene, entry.state);
+        item.appendChild(scene);
+        const label = document.createElement("div");
+        label.className = "gallery-name";
+        label.textContent = entry.name;
+        item.appendChild(label);
+        item.addEventListener("click", () => loadGalleryDesign(entry));
+        grid.appendChild(item);
+      }
+      const ghLink = document.getElementById("galleryGithubLink");
+      if (ghLink && GITHUB_REPO_URL) ghLink.href = GITHUB_REPO_URL;
+    }
+
+    async function initGallery() {
+      let text = DEFAULT_GALLERY_TEXT;
+      let fromFile = false;
+      try {
+        const res = await fetch("gallery.txt", { cache: "no-store" });
+        if (res.ok) {
+          text = await res.text();
+          fromFile = true;
+        }
+      } catch (e) {
+        // file:// or offline — fall back to embedded defaults
+      }
+      const entries = parseGallery(text);
+      renderGallery(entries, fromFile);
+    }
+
     // --- Init ---
     buildBrushBar();
     build3DCube();
@@ -1169,6 +1547,7 @@
     stateInput.value = format6Rows(state);
     syncVisuals();
     runChecker();
+    initGallery();
   </script>
 </body>
 </html>

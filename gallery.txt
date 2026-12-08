@@ -1,0 +1,64 @@
+name: Solved
+description: The classic solved 4x4x4 cube with six solid faces.
+
+WWWWWWWWWWWWWWWW
+RRRRRRRRRRRRRRRR
+GGGGGGGGGGGGGGGG
+YYYYYYYYYYYYYYYY
+OOOOOOOOOOOOOOOO
+BBBBBBBBBBBBBBBB
+---
+
+name: Checkerboard
+description: Each face is a checkerboard of its color and the opposite face's color.
+
+WYWYYWYWWYWYYWYW
+ROROORORROROOROR
+GBGBBGBGGBGBBGBG
+YWYWWYWYYWYWWYWY
+ORORROROORORRORO
+BGBGGBGBBGBGGBGB
+---
+
+name: Vertical Stripes
+description: Alternating vertical stripes using each face's color and its opposite.
+
+WYWYWYWYWYWYWYWY
+RORORORORORORORO
+GBGBGBGBGBGBGBGB
+YWYWYWYWYWYWYWYW
+OROROROROROROROR
+BGBGBGBGBGBGBGBG
+---
+
+name: Center Dot
+description: A 2x2 dot of the opposite color sits in the center of every face.
+
+WWWWWYYWWYYWWWWW
+RRRRROORROORRRRR
+GGGGGBBGGBBGGGGG
+YYYYYWWYYWWYYYYY
+OOOOORROORROOOOO
+BBBBBGGBBGGBBBBB
+---
+
+name: Corner Dots
+description: The four corners of each face take the opposite face's color.
+
+YWWYWWWWWWWWYWWY
+ORRORRRRRRRRORRO
+BGGBGGGGGGGGBGGB
+WYYWYYYYYYYYWYYW
+ROOROOOOOOOOROOR
+GBBGBBBBBBBBGBBG
+---
+
+name: Rainbow Rows
+description: Every row cycles through all six colors for a rainbow banded look.
+
+WWWWRRRRGGGGYYYY
+RRRRGGGGYYYYOOOO
+GGGGYYYYOOOOBBBB
+YYYYOOOOBBBBWWWW
+OOOOBBBBWWWWRRRR
+BBBBWWWWRRRRGGGG

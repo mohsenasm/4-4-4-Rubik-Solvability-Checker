@@ -38,4 +38,4 @@ A single-file, zero-dependency HTML application that implements an interactive 3
 
 ---
 
-This project is licensed under the MIT License, and the code was generated with Gemeni.
+This project is licensed under the MIT License, and the code is generated with the help of AI.
