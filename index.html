@@ -122,7 +122,7 @@
       margin: 0 auto;
       padding: 20px;
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: 1fr 1fr;
       gap: 20px;
     }
 
@@ -153,6 +153,9 @@
     }
 
     @media (max-width: 1050px) {
+      main {
+        grid-template-columns: 1fr;
+      }
       .views-row {
         grid-template-columns: 1fr;
       }
@@ -588,7 +591,7 @@
 
     .mini-sticker {
       border-radius: 2px;
-      border: 1px solid rgba(15, 23, 42, 0.5);
+      border: 0.3px solid rgba(15, 23, 42, 0.5);
     }
   </style>
 </head>
@@ -596,7 +599,6 @@
   <header>
     <div>
       <h1>4×4×4 Rubik's Cube Visualizer &amp; Solvability Checker</h1>
-      <p>Press W/R/G/Y/O/B to pick a color, then click 3D or 2D stickers to paint (Esc or re-click to deselect) · No color selected = click to cycle</p>
     </div>
     <div class="toolbar">
       <button id="btnReset" type="button">Reset Solved</button>
@@ -609,7 +611,7 @@
     <section class="card main-full">
       <div class="card-header">
         <h2 class="card-title">Cube Views — 3D &amp; 2D Net</h2>
-        <span class="hint">Pick a color (W/R/G/Y/O/B), then click any sticker to paint · Esc to deselect · No color selected = click to cycle</span>
+        <span class="hint">Pick a color (W/R/G/Y/O/B), then click any sticker to paint · Esc to deselect</span>
       </div>
 
       <div class="brush-bar" role="toolbar" aria-label="Sticker color selector">
@@ -643,24 +645,23 @@
       </div>
     </section>
 
-    <section class="card main-full">
-      <div class="card-header">
-        <h2 class="card-title">6-Row State Input (96 Stickers: U, R, F, D, L, B)</h2>
-        <span id="charCount" class="hint">96 / 96 stickers</span>
-      </div>
-      <textarea id="stateInput" spellcheck="false" aria-label="6-row 4x4x4 cube state input"></textarea>
-    </section>
-
-    <section class="card main-full" id="diagnosticsCard">
+    <section class="card" id="diagnosticsCard">
       <div class="card-header">
         <h2 class="card-title">Solvability Diagnostics</h2>
-        <span class="hint">Counts · Centers · Corners &amp; Twists · Wings &amp; Parity</span>
       </div>
       <div id="statusBanner" class="status-banner">
         <div id="statusTitle" class="status-title">Ready to validate</div>
         <div id="statusSummary" class="check-meta">Edit the cube state to update the solvability check.</div>
       </div>
       <ul id="checksList" class="checks-list"></ul>
+    </section>
+    
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">6-Row State Input (96 Stickers: U, R, F, D, L, B)</h2>
+        <span id="charCount" class="hint">96 / 96 stickers</span>
+      </div>
+      <textarea id="stateInput" spellcheck="false" aria-label="6-row 4x4x4 cube state input"></textarea>
     </section>
 
     <section class="card main-full" id="galleryCard">
@@ -669,7 +670,6 @@
         <span class="hint">Click any design to load it into the views above</span>
       </div>
       <div class="gallery-bar">
-        <span class="gallery-hint">Premade cube designs rendered as live 3D previews — click one to load it.</span>
         <a id="galleryGithubLink" class="gallery-cta" href="#" target="_blank" rel="noopener">&#9733; Submit your design on GitHub</a>
       </div>
       <div id="galleryGrid" class="gallery-grid" aria-label="Cube design gallery"></div>
@@ -1388,7 +1388,7 @@
 
     // --- Design Gallery ---
     // Replace with your repository URL to enable the "Submit your design" link.
-    const GITHUB_REPO_URL = "https://github.com/your-username/4x4-rubiks-cube";
+    const GITHUB_REPO_URL = "https://asemanmanzar.ir/4x4x4-Rubiks-Cube-Solvability-Checker/";
 
     // Parse gallery text into design entries.
     // Each entry: { name, state: [96 chars] }.
