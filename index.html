@@ -9,6 +9,7 @@
       --bg: #0f172a;
       --panel: #1e293b;
       --panel-2: #0b1220;
+      --panel-2-lighten: #101a2d;
       --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -532,6 +533,7 @@
       border-color: var(--accent);
       transform: translateY(-3px);
       box-shadow: 0 10px 22px rgba(56, 189, 248, 0.2);
+      background: var(--panel-2-lighten);
     }
 
     .gallery-item:active {
@@ -547,8 +549,7 @@
     .mini-scene {
       position: relative;
       width: 128px;
-      height: 128px;
-      background: radial-gradient(circle at 50% 40%, #1e293b 0%, #090d16 80%);
+      height: 130px;
       border-radius: 8px;
       display: flex;
       align-items: center;
@@ -574,9 +575,6 @@
       grid-template-rows: repeat(4, 1fr);
       gap: 2px;
       padding: 2px;
-      background: #090d16;
-      border: 1px solid #090d16;
-      border-radius: 5px;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
       transform-style: preserve-3d;
