@@ -15,9 +15,10 @@
 If this PR adds a design to `gallery.txt`, please confirm:
 
 - [ ] I added a new block to `gallery.txt`, separated from existing blocks by a line containing only `---`.
-- [ ] The block begins with `name: <Design Name>` and an optional `description: <short text>` line.
+- [ ] The block begins with `name: <Design Name>`.
 - [ ] The sticker state is exactly **6 lines of 16 characters** using only `W R G Y O B`, in face order `U, R, F, D, L, B`.
 - [ ] The state contains exactly **96 stickers** with **16 of each color** (`W`, `R`, `G`, `Y`, `O`, `B`).
+- [ ] The design **passes the solvability check** (verify via the State Input + Solvability button as described below).
 - [ ] I verified the design renders correctly by loading `gallery.txt` in the visualizer (serve the folder with `python3 -m http.server` and open `index.html`).
 - [ ] The design name is descriptive and not a duplicate of an existing entry.
 
@@ -25,7 +26,6 @@ Example block format:
 
 ```
 name: My New Design
-description: A short explanation of the pattern.
 
 WWWWWWWWWWWWWWWW
 RRRRRRRRRRRRRRRR
@@ -37,12 +37,27 @@ BBBBBBBBBBBBBBBB
 
 ## How to test
 
-<!-- Describe how a reviewer can verify your change. For example:
-1. `python3 -m http.server` in the project folder.
-2. Open http://localhost:8000/index.html
-3. Scroll to the Design Gallery and click the new design.
-4. Confirm it loads into the 3D/2D views and passes the solvability checker (if intended).
--->
+**If this PR changes code (`index.html`):**
+
+1. Serve the project folder locally (browsers block `fetch()` of local files, so `file://` will not load `gallery.txt`):
+
+   ```bash
+   python3 -m http.server 8000
+   ```
+
+2. Open <http://localhost:8000/index.html> in your browser.
+3. Exercise the changed behavior, and at minimum confirm the existing features still work:
+   - The **Design Gallery** at the bottom renders the 3D previews and clicking one loads it into the 3D/2D views.
+   - Clicking stickers, the color brush, and the **State Input** box still update the 3D cube, 2D net, and character counter.
+   - **Reset Solved**, **Random Scramble**, and **Solvability** behave as expected.
+4. Note anything a reviewer should try (or avoid) in your testing.
+
+**If this PR adds a new design (`gallery.txt`):**
+
+1. Copy the 6-line sticker state of your design (only the `W/R/G/Y/O/B` lines, without the `name:` line).
+2. Open the site (served with `python3 -m http.server`, as above) and paste the state into the **State Input** text box.
+3. Confirm the 3D cube and 2D net render your pattern correctly and the character counter shows **96 / 96 stickers**.
+4. Click the **Solvability** button and read the **Solvability Diagnostics** panel — your design **must pass** the solvability check. If it reports UNSOLVABLE (FAIL), fix the state before submitting.
 
 ## Checklist
 

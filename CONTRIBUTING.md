@@ -20,7 +20,6 @@ All designs live in [`gallery.txt`](./gallery.txt) next to `index.html`. Designs
 
 ```
 name: My Design
-description: A short explanation of the pattern.
 
 WWWWWWWWWWWWWWWW
 RRRRRRRRRRRRRRRR
@@ -33,7 +32,6 @@ BBBBBBBBBBBBBBBB
 ### Rules
 
 - **`name:`** (required) — a short, descriptive, unique name.
-- **`description:`** (optional) — one line explaining the pattern.
 - **Sticker state** — exactly **6 lines of 16 characters**, in face order **U, R, F, D, L, B** (Up, Right, Front, Down, Left, Back).
 - Each face is a 4×4 grid written row by row (4 rows × 4 columns = 16 characters per face line).
 - Use only the characters `W R G Y O B`:
@@ -60,7 +58,7 @@ Within each face line, the 16 characters are read left-to-right, top-to-bottom (
 
 1. Load the updated `gallery.txt` in the visualizer (via a local server).
 2. Find your design in the gallery and click it — it should load into the 3D and 2D views.
-3. The **Solvability Diagnostics** panel will tell you whether the state is a physically solvable 4×4×4 cube. Designs do *not* have to be solvable (artistic patterns often aren't), but if you intend a solvable scramble, make sure the checker passes.
+3. The **Solvability Diagnostics** panel will tell you whether the state is a physically solvable 4×4×4 cube. **Designs must be solvable** — make sure the checker passes before submitting.
 
 ## Submitting your change
 

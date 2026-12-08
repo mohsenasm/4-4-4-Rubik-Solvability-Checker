@@ -1,6 +1,6 @@
 # 4×4×4 Rubik's Cube Visualizer & Solvability Checker
 
-A single-file, zero-dependency HTML application that implements an interactive 3D and 2D 4×4×4 Rubik's Cube visualizer alongside a solvability validator (`is_4x4_solvable`).
+A single-file, zero-dependency HTML application that implements an interactive 3D and 2D 4×4×4 Rubik's Cube visualizer alongside a solvability validator.
 
 ## Features
 
@@ -21,7 +21,7 @@ A single-file, zero-dependency HTML application that implements an interactive 3
 - **6-Row State Textbox**
   - Accepts 96 stickers in `U, R, F, D, L, B` order (6 rows of 16 characters, ignoring whitespace/newlines when parsing).
   - Updates the 2D net, 3D cube, character counter, and solvability status live as you edit.
-- **Solvability Checker (`is_4x4_solvable`)**
+- **Solvability Checker**
   - Verifies exact sticker counts (16 of each color) and center sticker counts (4 of each color across the 24 center stickers).
   - Checks corner piece validity, uniqueness, and corner orientation twist sum modulo 3 using `W`/`Y` reference stickers.
   - Checks all 24 wing edge pieces (accounting for twin wings per edge pair) and validates slot sticker orientation.
@@ -29,12 +29,9 @@ A single-file, zero-dependency HTML application that implements an interactive 3
 - **Helper Controls**
   - **Reset Solved:** Restores the solved 6-row cube state.
   - **Random Scramble:** Generates a scrambled state using outer and inner slice moves.
-  - **Check Solvability:** Evaluates the current state and displays pass/fail status with step-by-step diagnostics.
-
-## Getting Started
-
-1. Save the HTML implementation as an `.html` file (for example, `index.html`).
-2. Open the file in any modern web browser. No external dependencies or build tools are required.
+- **Design Gallery**
+  - Loads premade cube designs from [`gallery.txt`](./gallery.txt) and renders each as a live static 3D preview.
+  - Clicking a gallery item loads that design into the 3D view, 2D net, and state input.
 
 ---
 

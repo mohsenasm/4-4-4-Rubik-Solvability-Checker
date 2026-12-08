@@ -99,6 +99,24 @@
       background: #0369a1;
     }
 
+    button#btnCheck.status-pass {
+      background: #15803d;
+      border-color: #22c55e;
+    }
+
+    button#btnCheck.status-pass:hover {
+      background: #16a34a;
+    }
+
+    button#btnCheck.status-fail {
+      background: #b91c1c;
+      border-color: #ef4444;
+    }
+
+    button#btnCheck.status-fail:hover {
+      background: #dc2626;
+    }
+
     main {
       max-width: 1440px;
       margin: 0 auto;
@@ -583,7 +601,7 @@
     <div class="toolbar">
       <button id="btnReset" type="button">Reset Solved</button>
       <button id="btnScramble" type="button">Random Scramble</button>
-      <button id="btnCheck" type="button" class="primary">Check Solvability</button>
+      <button id="btnCheck" type="button" class="primary" title="Click to jump to the Solvability Diagnostics">Solvability</button>
     </div>
   </header>
 
@@ -633,19 +651,19 @@
       <textarea id="stateInput" spellcheck="false" aria-label="6-row 4x4x4 cube state input"></textarea>
     </section>
 
-    <section class="card main-full">
+    <section class="card main-full" id="diagnosticsCard">
       <div class="card-header">
         <h2 class="card-title">Solvability Diagnostics</h2>
         <span class="hint">Counts · Centers · Corners &amp; Twists · Wings &amp; Parity</span>
       </div>
       <div id="statusBanner" class="status-banner">
         <div id="statusTitle" class="status-title">Ready to validate</div>
-        <div id="statusSummary" class="check-meta">Click "Check Solvability" or edit the cube state.</div>
+        <div id="statusSummary" class="check-meta">Edit the cube state to update the solvability check.</div>
       </div>
       <ul id="checksList" class="checks-list"></ul>
     </section>
 
-    <section class="card main-full">
+    <section class="card main-full" id="galleryCard">
       <div class="card-header">
         <h2 class="card-title">Design Gallery</h2>
         <span class="hint">Click any design to load it into the views above</span>
@@ -654,7 +672,6 @@
         <span class="gallery-hint">Premade cube designs rendered as live 3D previews — click one to load it.</span>
         <a id="galleryGithubLink" class="gallery-cta" href="#" target="_blank" rel="noopener">&#9733; Submit your design on GitHub</a>
       </div>
-      <div id="gallerySourceNote" class="gallery-source-note" style="display:none;"></div>
       <div id="galleryGrid" class="gallery-grid" aria-label="Cube design gallery"></div>
     </section>
   </main>
@@ -714,6 +731,7 @@
     const statusTitle = document.getElementById("statusTitle");
     const statusSummary = document.getElementById("statusSummary");
     const checksList = document.getElementById("checksList");
+    const btnCheck = document.getElementById("btnCheck");
 
     const stickers3D = new Array(96);
     const stickers2D = new Array(96);
@@ -1313,6 +1331,10 @@
       statusTitle.textContent = res.solvable ? "SOLVABLE (PASS)" : "UNSOLVABLE (FAIL)";
       statusSummary.textContent = res.reason;
 
+      btnCheck.classList.remove("status-pass", "status-fail");
+      btnCheck.classList.add(res.solvable ? "status-pass" : "status-fail");
+      btnCheck.textContent = res.solvable ? "✓ Solvable" : "✗ Not Solvable";
+
       checksList.innerHTML = "";
       for (const item of res.details) {
         const li = document.createElement("li");
@@ -1360,79 +1382,18 @@
       commitStateChange();
     });
 
-    document.getElementById("btnCheck").addEventListener("click", runChecker);
+    btnCheck.addEventListener("click", () => {
+      document.getElementById("diagnosticsCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
 
     // --- Design Gallery ---
     // Replace with your repository URL to enable the "Submit your design" link.
     const GITHUB_REPO_URL = "https://github.com/your-username/4x4-rubiks-cube";
 
-    // Built-in fallback used when gallery.txt cannot be fetched (e.g. when the
-    // page is opened directly via file://). Keep this in sync with gallery.txt.
-    const DEFAULT_GALLERY_TEXT = `name: Solved
-description: The classic solved 4x4x4 cube with six solid faces.
-
-WWWWWWWWWWWWWWWW
-RRRRRRRRRRRRRRRR
-GGGGGGGGGGGGGGGG
-YYYYYYYYYYYYYYYY
-OOOOOOOOOOOOOOOO
-BBBBBBBBBBBBBBBB
----
-name: Checkerboard
-description: Each face is a checkerboard of its color and the opposite face's color.
-
-WYWYYWYWWYWYYWYW
-ROROORORROROOROR
-GBGBBGBGGBGBBGBG
-YWYWWYWYYWYWWYWY
-ORORROROORORRORO
-BGBGGBGBBGBGGBGB
----
-name: Vertical Stripes
-description: Alternating vertical stripes using each face's color and its opposite.
-
-WYWYWYWYWYWYWYWY
-RORORORORORORORO
-GBGBGBGBGBGBGBGB
-YWYWYWYWYWYWYWYW
-OROROROROROROROR
-BGBGBGBGBGBGBGBG
----
-name: Center Dot
-description: A 2x2 dot of the opposite color sits in the center of every face.
-
-WWWWWYYWWYYWWWWW
-RRRRROORROORRRRR
-GGGGGBBGGBBGGGGG
-YYYYYWWYYWWYYYYY
-OOOOORROORROOOOO
-BBBBBGGBBGGBBBBB
----
-name: Corner Dots
-description: The four corners of each face take the opposite face's color.
-
-YWWYWWWWWWWWYWWY
-ORRORRRRRRRRORRO
-BGGBGGGGGGGGBGGB
-WYYWYYYYYYYYWYYW
-ROOROOOOOOOOROOR
-GBBGBBBBBBBBGBBG
----
-name: Rainbow Rows
-description: Every row cycles through all six colors for a rainbow banded look.
-
-WWWWRRRRGGGGYYYY
-RRRRGGGGYYYYOOOO
-GGGGYYYYOOOOBBBB
-YYYYOOOOBBBBWWWW
-OOOOBBBBWWWWRRRR
-BBBBWWWWRRRRGGGG
-`;
-
     // Parse gallery text into design entries.
-    // Each entry: { name, description, state: [96 chars] }.
-    // Blocks are separated by a line of "---". Within a block, "name:" and
-    // "description:" lines set metadata; any other lines consisting only of
+    // Each entry: { name, state: [96 chars] }.
+    // Blocks are separated by a line of "---". Within a block, the "name:"
+    // line sets metadata; any other lines consisting only of
     // W/R/G/Y/O/B are collected as the sticker state.
     function parseGallery(text) {
       const blocks = text.split(/^---\s*$/m);
@@ -1441,21 +1402,19 @@ BBBBWWWWRRRRGGGG
         raw = raw.trim();
         if (!raw) continue;
         const lines = raw.split(/\r?\n/);
-        let name = "Untitled", description = "";
+        let name = "Untitled";
         const stateChars = [];
         for (let line of lines) {
           const trimmed = line.trim();
           const nameMatch = trimmed.match(/^(?:name|title)\s*:\s*(.+)$/i);
           if (nameMatch) { name = nameMatch[1].trim(); continue; }
-          const descMatch = trimmed.match(/^(?:description|desc)\s*:\s*(.*)$/i);
-          if (descMatch) { description = descMatch[1].trim(); continue; }
           if (trimmed && /^[WRGYOB]+$/i.test(trimmed)) {
             stateChars.push(trimmed.toUpperCase());
           }
         }
         const flat = stateChars.join("");
         if (flat.length === 96) {
-          entries.push({ name, description, state: flat.split("") });
+          entries.push({ name, state: flat.split("") });
         }
       }
       return entries;
@@ -1487,16 +1446,9 @@ BBBBWWWWRRRRGGGG
       document.getElementById("sceneBox").scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
-    function renderGallery(entries, fromFile) {
+    function renderGallery(entries) {
       const grid = document.getElementById("galleryGrid");
-      const note = document.getElementById("gallerySourceNote");
       grid.innerHTML = "";
-      if (fromFile) {
-        note.style.display = "none";
-      } else {
-        note.style.display = "block";
-        note.textContent = "Showing built-in designs. Open this page via a local web server (e.g. \"python3 -m http.server\") or GitHub Pages to load gallery.txt and any community-submitted designs.";
-      }
       if (entries.length === 0) {
         const empty = document.createElement("div");
         empty.className = "hint";
@@ -1508,7 +1460,7 @@ BBBBWWWWRRRRGGGG
         const item = document.createElement("button");
         item.type = "button";
         item.className = "gallery-item";
-        item.title = entry.description ? `${entry.name} — ${entry.description}` : entry.name;
+        item.title = entry.name;
         const scene = document.createElement("div");
         scene.className = "mini-scene";
         buildMiniCube(scene, entry.state);
@@ -1525,19 +1477,19 @@ BBBBWWWWRRRRGGGG
     }
 
     async function initGallery() {
-      let text = DEFAULT_GALLERY_TEXT;
-      let fromFile = false;
+      let text;
       try {
         const res = await fetch("gallery.txt", { cache: "no-store" });
-        if (res.ok) {
-          text = await res.text();
-          fromFile = true;
-        }
+        if (!res.ok) throw new Error("gallery.txt not available");
+        text = await res.text();
       } catch (e) {
-        // file:// or offline — fall back to embedded defaults
+        // gallery.txt could not be fetched (e.g. opened via file://) — hide the gallery card.
+        const card = document.getElementById("galleryCard");
+        if (card) card.style.display = "none";
+        return;
       }
       const entries = parseGallery(text);
-      renderGallery(entries, fromFile);
+      renderGallery(entries);
     }
 
     // --- Init ---
