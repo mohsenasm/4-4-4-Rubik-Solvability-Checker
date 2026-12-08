@@ -899,10 +899,6 @@
     }
 
     // --- 3D Orbit Camera + Tap-to-Paint ---
-    // Taps (press + release with little movement) on a sticker paint/cycle it;
-    // drags rotate the cube. We detect taps inside the pointer flow instead of
-    // relying on `click` events, because setPointerCapture on the scene can
-    // prevent `click` from reaching the sticker in some browsers.
     let rotX = -26;
     let rotY = 36;
     let isDragging = false;
@@ -1070,8 +1066,6 @@
     }
 
     // --- Solvability Checker: is_4x4_solvable ---
-    // twistByPos[pos] gives the orientation value (0, 1, or 2 mod 3) when the W/Y
-    // sticker of that corner slot sits at index `pos` (0, 1, or 2) in slot.idxs.
     const CORNER_SLOTS = [
       { name: "UFR", idxs: [idxOf(0,3,3), idxOf(2,0,3), idxOf(1,0,0)], colors: ["W", "G", "R"], twistByPos: [0, 1, 2] },
       { name: "UFL", idxs: [idxOf(0,3,0), idxOf(2,0,0), idxOf(4,0,3)], colors: ["W", "G", "O"], twistByPos: [0, 2, 1] },
@@ -1119,21 +1113,12 @@
       idxOf(5,1,1), idxOf(5,1,2), idxOf(5,2,1), idxOf(5,2,2)
     ];
 
-    function permutationSwaps(perm) {
-      const n = perm.length;
-      const visited = new Array(n).fill(false);
-      let cycles = 0;
-      for (let i = 0; i < n; i++) {
-        if (visited[i]) continue;
-        cycles++;
-        let cur = i;
-        while (!visited[cur]) {
-          visited[cur] = true;
-          cur = perm[cur];
-        }
-      }
-      return n - cycles;
-    }
+    // Sorted color pairs for U=W, D=Y, F=G, B=B, R=R, L=O (B and G are opposite, so no BG pair).
+    const EXPECTED_WING_PAIRS = [
+      "BO", "BR", "BW", "BY",
+      "GO", "GR", "GW", "GY",
+      "OW", "OY", "RW", "RY"
+    ];
 
     function is_4x4_solvable(cubeArr, rawLength) {
       const details = [];
@@ -1243,50 +1228,38 @@
         };
       }
 
-      const solvedState = getSolvedState();
-      const wingPerm = new Array(24);
-      const usedPieceIds = new Set();
-      let wingsValid = true;
+      const wingPairCounts = {};
       let wingErrorMsg = "";
+      let wingsValid = true;
 
       for (let w = 0; w < 24; w++) {
         const ws = WING_SLOTS[w];
         const a = cubeArr[ws.i1];
         const b = cubeArr[ws.i2];
-
-        const orientedCandidates = [];
-        const flippedCandidates = [];
-        for (let p = 0; p < 24; p++) {
-          const sa = solvedState[WING_SLOTS[p].i1];
-          const sb = solvedState[WING_SLOTS[p].i2];
-          if (sa === a && sb === b) orientedCandidates.push(p);
-          else if (sa === b && sb === a) flippedCandidates.push(p);
+        if (a === b) {
+          wingsValid = false;
+          wingErrorMsg = `Wing slot ${ws.name} has identical colors ("${a}${b}").`;
+          break;
         }
+        const pairKey = [a, b].sort().join("");
+        wingPairCounts[pairKey] = (wingPairCounts[pairKey] || 0) + 1;
+      }
 
-        if (orientedCandidates.length > 0) {
-          const available = orientedCandidates.find((p) => !usedPieceIds.has(p));
-          if (available === undefined) {
+      if (wingsValid) {
+        for (const pairKey of EXPECTED_WING_PAIRS) {
+          const cnt = wingPairCounts[pairKey] || 0;
+          if (cnt !== 2) {
             wingsValid = false;
-            wingErrorMsg = `More than 2 wing pieces with color pair "${a}${b}" present (exceeds 2 twin wings).`;
+            wingErrorMsg = `Wing pair "${pairKey}" appears ${cnt} time(s); expected 2.`;
             break;
           }
-          usedPieceIds.add(available);
-          wingPerm[w] = available;
-        } else if (flippedCandidates.length > 0) {
-          wingsValid = false;
-          wingErrorMsg = `Wing edge at slot ${ws.name} is flipped ("${a}${b}" instead of "${b}${a}").`;
-          break;
-        } else {
-          wingsValid = false;
-          wingErrorMsg = `Invalid wing edge color pair "${a}${b}" at slot ${ws.name}.`;
-          break;
         }
       }
 
       details.push({
         ok: wingsValid,
         text: wingsValid
-          ? "All 24 wing pieces (2 twin wings per edge pair) are valid and oriented properly."
+          ? "All 24 wing pieces form 12 valid color pairs (2 twin wings per pair)."
           : wingErrorMsg
       });
 
@@ -1294,28 +1267,9 @@
         return { solvable: false, reason: wingErrorMsg, details };
       }
 
-      const cornerSwaps = permutationSwaps(cornerPerm);
-      const wingSwaps = permutationSwaps(wingPerm);
-      const parityOk = (cornerSwaps % 2) === (wingSwaps % 2);
-
-      details.push({
-        ok: parityOk,
-        text: parityOk
-          ? `Permutation parity matches: corner swaps = ${cornerSwaps} (mod 2 = ${cornerSwaps % 2}), wing swaps = ${wingSwaps} (mod 2 = ${wingSwaps % 2}).`
-          : `Parity mismatch: corner swaps = ${cornerSwaps} (mod 2 = ${cornerSwaps % 2}) vs. wing swaps = ${wingSwaps} (mod 2 = ${wingSwaps % 2}).`
-      });
-
-      if (!parityOk) {
-        return {
-          solvable: false,
-          reason: `Permutation parity mismatch (corner parity ${cornerSwaps % 2} vs. wing parity ${wingSwaps % 2}).`,
-          details
-        };
-      }
-
       return {
         solvable: true,
-        reason: "Cube state satisfies all 4×4×4 invariants (counts, centers, corners/twists, wings, and parity).",
+        reason: "Cube state satisfies all 4×4×4 invariants (sticker counts, centers, corner sets & twist sum, and wing pairs).",
         details
       };
     }
@@ -1385,14 +1339,8 @@
     });
 
     // --- Design Gallery ---
-    // Replace with your repository URL to enable the "Submit your design" link.
     const GITHUB_REPO_URL = "https://asemanmanzar.ir/4x4x4-Rubiks-Cube-Solvability-Checker/";
 
-    // Parse gallery text into design entries.
-    // Each entry: { name, state: [96 chars] }.
-    // Blocks are separated by a line of "---". Within a block, the "name:"
-    // line sets metadata; any other lines consisting only of
-    // W/R/G/Y/O/B are collected as the sticker state.
     function parseGallery(text) {
       const blocks = text.split(/^---\s*$/m);
       const entries = [];
@@ -1418,7 +1366,6 @@
       return entries;
     }
 
-    // Build a small static 3D cube preview into `container` from a state array.
     function buildMiniCube(container, stateArr) {
       container.innerHTML = "";
       const pivot = document.createElement("div");
@@ -1481,7 +1428,6 @@
         if (!res.ok) throw new Error("gallery.txt not available");
         text = await res.text();
       } catch (e) {
-        // gallery.txt could not be fetched (e.g. opened via file://) — hide the gallery card.
         const card = document.getElementById("galleryCard");
         if (card) card.style.display = "none";
         return;
