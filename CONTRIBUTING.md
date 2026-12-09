@@ -47,6 +47,21 @@ Within each face line, the 16 characters are read left-to-right, top-to-bottom (
 1. Open the [website](https://asemanmanzar.ir/4x4x4-Rubiks-Cube-Solvability-Checker/) and paste the state into the **State Input** text box.
 2. The **Solvability Diagnostics** panel will tell you whether the state is a physically solvable 4×4×4 cube. **Designs must be solvable** — make sure the checker passes before submitting.
 
+## Running the built-in test cases (`test`)
+
+The app ships with a hidden, console-only test runner (no UI button). It loads [`unsolvable_test_cases.txt`](./unsolvable_test_cases.txt) — which uses the exact same block format as `gallery.txt` — and verifies that the checker **rejects every case**. Use it to confirm the solvability checker still works after code changes:
+
+- **From the JS console:** type `test()` (or call `showUnsolvableTests()`).
+- **From the State Input box:** type the word `test` — it runs the suite, then resets the box to a clean blank state (six rows of `X`).
+
+What you get:
+
+- A **"Unsolvable Test Cases"** panel rendered below the Design Gallery with a mini 3D cube per case, a green `rejected ✓` badge (or a red `NOT REJECTED!` alert if a case wrongly passes), and the failure reason on hover. Clicking a case loads it into the views.
+- The **Design Gallery** items also get solvability badges (`solvable ✓` / `UNSOLVABLE ✗`) while test mode is active.
+- A console report like `[unsolvable tests] 9/9 correctly rejected` listing each case's reason.
+
+If you change the checker logic in `index.html`, run `test` afterwards and make sure **all cases are still rejected**. To add a new test case, append a block in the `gallery.txt` format to `unsolvable_test_cases.txt` — the case must be physically unsolvable (e.g. a mirrored corner piece).
+
 ## Submitting your change
 
 1. Commit your edit to `gallery.txt` (and `README.md` if relevant).

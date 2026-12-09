@@ -1345,8 +1345,11 @@
 
     stateInput.addEventListener("input", () => {
       // Console-style shortcut: typing "test" in the state box runs the
-      // unsolvable test cases and restores the previous cube state.
+      // unsolvable test cases, then restores a clean blank state (all X).
+      // Note: the intermediate keystrokes "t", "te", "tes" corrupt `state`,
+      // so we must NOT restore from `state` here — build a fresh blank array.
       if (stateInput.value.trim().toLowerCase() === "test") {
+        state = new Array(96).fill("X");
         stateInput.value = format6Rows(state);
         syncVisuals();
         runChecker();
@@ -1590,7 +1593,7 @@
       return results;
     }
     window.showUnsolvableTests = showUnsolvableTests;
-    window.test = showUnsolvableTests; // type `test` in the console
+    window.test = showUnsolvableTests; // type `test()` in the console
 
     // --- Init ---
     buildBrushBar();
