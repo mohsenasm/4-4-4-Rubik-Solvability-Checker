@@ -60,7 +60,7 @@ What you get:
 - The **Design Gallery** items also get solvability badges (`solvable ✓` / `UNSOLVABLE ✗`) while test mode is active.
 - A console report like `[unsolvable tests] 9/9 correctly rejected` listing each case's reason.
 
-If you change the checker logic in `index.html`, run `test` afterwards and make sure **all cases are still rejected**. To add a new test case, append a block in the `gallery.txt` format to `unsolvable_test_cases.txt` — the case must be physically unsolvable (e.g. a mirrored corner piece).
+If you change the checker logic in `index.html`, run `test` afterwards and make sure **all cases are still rejected**. To add a new test case, append a block in the `gallery.txt` format to `unsolvable_test_cases.txt` — the case must be physically unsolvable (e.g. a mirrored corner piece, or two edge wings of one color pair sitting in slots with the same handedness).
 
 ## Submitting your change
 

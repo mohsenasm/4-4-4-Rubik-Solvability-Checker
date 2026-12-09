@@ -1120,6 +1120,39 @@
       "OW", "OY", "RW", "RY"
     ];
 
+    // --- Wing chirality (handedness) data ---------------------------------
+    // A wing piece cannot be mirrored in place, and the two wings of one
+    // color pair are a "left-handed" and a "right-handed" piece. Each wing
+    // slot therefore has a fixed parity bit (below), and each wing placement
+    // gets a handedness id = arrangementBit XOR slotParity, where
+    // arrangementBit = 0 when the pair's reference color sits on the slot's
+    // first sticker (i1). The two wings of a color pair are physically valid
+    // together iff their handedness ids DIFFER. This table was derived from
+    // the cube geometry and verified exhaustively against the wing move group
+    // (reachable wing states = 24! exactly; necessary & sufficient).
+    // Order matches WING_SLOTS: UF_a..DL_b.
+    const WING_BETA = [
+      1, 0,  // UF_a, UF_b
+      1, 0,  // UR_a, UR_b
+      0, 1,  // UB_a, UB_b
+      1, 0,  // UL_a, UL_b
+      0, 1,  // FR_a, FR_b
+      1, 0,  // FL_a, FL_b
+      1, 0,  // BR_a, BR_b
+      0, 1,  // BL_a, BL_b
+      0, 1,  // DF_a, DF_b
+      0, 1,  // DR_a, DR_b
+      1, 0,  // DB_a, DB_b
+      0, 1   // DL_a, DL_b
+    ];
+    // Reference ("first") color of each sorted color pair: the color sitting
+    // on the i1 sticker of the pair's alphabetically-first home slot.
+    const WING_REF_COLOR = {
+      BO: "B", BR: "B", BW: "W", BY: "Y",
+      GO: "G", GR: "G", GW: "W", GY: "Y",
+      OW: "W", OY: "Y", RW: "W", RY: "Y"
+    };
+
     function is_4x4_solvable(cubeArr, rawLength) {
       const details = [];
 
@@ -1293,9 +1326,47 @@
         return { solvable: false, reason: wingErrorMsg, details };
       }
 
+      // Wing chirality: the two wings of each color pair must have opposite
+      // handedness (a wing piece cannot be mirrored, so a pair is one
+      // left-handed and one right-handed wing).
+      const wingOcc = {};
+      for (let w = 0; w < 24; w++) {
+        const ws = WING_SLOTS[w];
+        const pk = [cubeArr[ws.i1], cubeArr[ws.i2]].sort().join("");
+        (wingOcc[pk] = wingOcc[pk] || []).push(w);
+      }
+      let chiralityValid = true;
+      let chiralityErrorMsg = "";
+      for (const pk of Object.keys(wingOcc)) {
+        const occ = wingOcc[pk];
+        if (occ.length !== 2) continue; // already reported by the pair check
+        const ref = WING_REF_COLOR[pk];
+        const handOf = (w) =>
+          ((cubeArr[WING_SLOTS[w].i1] === ref ? 0 : 1) ^ WING_BETA[w]);
+        const hA = handOf(occ[0]);
+        const hB = handOf(occ[1]);
+        if (hA === hB) {
+          chiralityValid = false;
+          chiralityErrorMsg =
+            `Wing chirality violation: the two ${pk} wings (at ${WING_SLOTS[occ[0]].name} and ${WING_SLOTS[occ[1]].name}) have the same handedness — this edge pairing cannot exist on a real 4×4×4.`;
+          break;
+        }
+      }
+
+      details.push({
+        ok: chiralityValid,
+        text: chiralityValid
+          ? "Wing chirality valid: every color pair's two wings occupy opposite-handed slots."
+          : chiralityErrorMsg
+      });
+
+      if (!chiralityValid) {
+        return { solvable: false, reason: chiralityErrorMsg, details };
+      }
+
       return {
         solvable: true,
-        reason: "Cube state satisfies all 4×4×4 invariants (sticker counts, centers, corner sets, chirality & twist sum, and wing pairs).",
+        reason: "Cube state satisfies all 4×4×4 invariants (sticker counts, centers, corner sets, chirality & twist sum, and wing pairs & handedness).",
         details
       };
     }
