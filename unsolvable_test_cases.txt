@@ -42,7 +42,8 @@ GGGGGGGGGGGGGGGG
 RRRRRRRRRRRRRRRR
 ---
 
-name: Checkerboard
+name: Full Checkerboard
+manually-checked-unsolvability (Wrong Corner)
 
 WYWYYWYWWYWYYWYW
 ORORROROORORRORO
@@ -104,6 +105,7 @@ BBBBBBBBBBBBBBBB
 ---
 
 name: Symmetric Corners
+manually-checked-unsolvability (Wrong Corner)
 
 YWWYWWWWWWWWYWWY
 ORRORRRRRRRRORRO
@@ -114,6 +116,7 @@ GBBGBBBBBBBBGBBG
 ---
 
 name: Symmetric Blocks
+manually-checked-unsolvability (Wrong Corner)
 
 YYWWYYWWWWYYWWYY
 OORROORRRROORROO
