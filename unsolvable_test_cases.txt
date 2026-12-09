@@ -1,5 +1,5 @@
 name: Stairs (Wrong Corner)
-manually-checked-unsolvability (Wrong Corner)
+manually-checked-unsolvability (Wrong Corner Piece)
 
 WWWWWWWWWWWWWWWW
 ORRROORRROORRROO
@@ -21,7 +21,7 @@ BGGGBBGGGBBGGGBB
 ---
 
 name: Mirrored Corner
-manually-checked-unsolvability (Wrong Corner)
+manually-checked-unsolvability (Wrong Corner Piece)
 
 WWWWWWWWWWWWWWWW
 RRRRRRRRRRRRRRRR
@@ -31,8 +31,30 @@ OOOGOOOOOOOOOOOO
 BBBBBBBBBBBBBBBB
 ---
 
+name: 1 Corner Rotation
+manually-checked-unsolvability (Wrong Corner Rotation)
+
+WWWWWWWWWWWWOWWW
+RRRRRRRRRRRRRRRR
+WGGGGGGGGGGGGGGG
+YYYYYYYYYYYYYYYY
+OOOGOOOOOOOOOOOO
+BBBBBBBBBBBBBBBB
+---
+
+name: 2 Corner Rotation
+manually-checked-unsolvability (Wrong Corner Rotation)
+
+WWWWWWWWWWWWGWWW
+RRRRRRRRRRRRRRRR
+OGGGGGGGGGGGGGGG
+YYYYYYYYYYYYYYYY
+OOOWOOOOOOOOOOOO
+BBBBBBBBBBBBBBBB
+---
+
 name: Mirrored Side
-manually-checked-unsolvability (Wrong Corner)
+manually-checked-unsolvability (Wrong Corner Piece)
 
 WWWWWWWWWWWWWWWW
 BBBBBBBBBBBBBBBB
@@ -43,7 +65,7 @@ RRRRRRRRRRRRRRRR
 ---
 
 name: Full Checkerboard
-manually-checked-unsolvability (Wrong Corner)
+manually-checked-unsolvability (Wrong Corner Piece)
 
 WYWYYWYWWYWYYWYW
 ORORROROORORRORO
@@ -94,7 +116,7 @@ BBBBGGGGBBBBGGGG
 ---
 
 name: Mirrored 3-Flowers
-manually-checked-unsolvability (Wrong Corner)
+manually-checked-unsolvability (Wrong Corner Piece)
 
 WWWWWGGWWGGWWWWW
 OOOOOOOOOOOOOOOO
@@ -105,7 +127,7 @@ BBBBBBBBBBBBBBBB
 ---
 
 name: Symmetric Corners
-manually-checked-unsolvability (Wrong Corner)
+manually-checked-unsolvability (Wrong Corner Piece)
 
 YWWYWWWWWWWWYWWY
 ORRORRRRRRRRORRO
@@ -116,7 +138,7 @@ GBBGBBBBBBBBGBBG
 ---
 
 name: Symmetric Blocks
-manually-checked-unsolvability (Wrong Corner)
+manually-checked-unsolvability (Wrong Corner Piece)
 
 YYWWYYWWWWYYWWYY
 OORROORRRROORROO
