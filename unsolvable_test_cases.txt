@@ -1,4 +1,5 @@
-name: Wrong Stairs
+name: Stairs (Wrong Corner)
+manually-checked-unsolvability (Wrong Corner)
 
 WWWWWWWWWWWWWWWW
 ORRROORRROORRROO
@@ -7,14 +8,38 @@ YYYYYYYYYYYYYYYY
 ROOORROOORROOORR
 GBBBGGBBBGGBBBGG
 ---
-name: Mirrored UBR Corner
+
+name: Stairs (Wrong Edge)
+manually-checked-unsolvability (Wrong Edge)
 
 WWWWWWWWWWWWWWWW
-RRRBRRRRRRRRRRRR
-GGGGGGGGGGGGGGGG
+ORRROORRROORRROO
+GBBBGGBBBGGBBBGG
 YYYYYYYYYYYYYYYY
+ROOORROOORROOORR
+BGGGBBGGGBBGGGBB
+---
+
+name: Mirrored Corner
+manually-checked-unsolvability (Wrong Corner)
+
+WWWWWWWWWWWWWWWW
+RRRRRRRRRRRRRRRR
+OGGGGGGGGGGGGGGG
+YYYYYYYYYYYYYYYY
+OOOGOOOOOOOOOOOO
+BBBBBBBBBBBBBBBB
+---
+
+name: Mirrored Side
+manually-checked-unsolvability (Wrong Corner)
+
+WWWWWWWWWWWWWWWW
+BBBBBBBBBBBBBBBB
 OOOOOOOOOOOOOOOO
-RBBBBBBBBBBBBBBB
+YYYYYYYYYYYYYYYY
+GGGGGGGGGGGGGGGG
+RRRRRRRRRRRRRRRR
 ---
 
 name: Checkerboard
@@ -27,7 +52,7 @@ ORORROROORORRORO
 BGBGGBGBBGBGGBGB
 ---
 
-name: Pillars
+name: Center Pillars
 
 WWWWWWWWWWWWWWWW
 RORORORORORORORO
@@ -67,7 +92,8 @@ OROROROROROROROR
 BBBBGGGGBBBBGGGG
 ---
 
-name: 3-Flowers
+name: Mirrored 3-Flowers
+manually-checked-unsolvability (Wrong Corner)
 
 WWWWWGGWWGGWWWWW
 OOOOOOOOOOOOOOOO
