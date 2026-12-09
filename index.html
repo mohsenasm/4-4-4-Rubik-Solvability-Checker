@@ -1194,6 +1194,32 @@
         }
         cornerPerm[s] = pieceIdx;
 
+        // Chirality (cyclic color order) check.
+        // Each physical corner piece has a fixed handedness: its three stickers
+        // run around the piece in one cyclic direction only. A mirror-image
+        // arrangement (e.g. White-Red-Blue where White-Blue-Red is valid) cannot
+        // exist on a real cube. Slots alternate in viewing chirality (encoded by
+        // twistByPos), so when a piece sits in a slot whose viewing direction is
+        // opposite to its home slot, the reference cycle is reversed before the
+        // cyclic-rotation comparison.
+        const homeSlot = CORNER_SLOTS[pieceIdx];
+        const sameChirality = slot.twistByPos.join("") === homeSlot.twistByPos.join("");
+        const refColors = sameChirality ? homeSlot.colors : homeSlot.colors.slice().reverse();
+        const refDoubled = refColors.join("") + refColors.join("");
+        if (!refDoubled.includes(sc.join(""))) {
+          cornersValid = false;
+          const validRotations = [
+            refColors.slice(),
+            [refColors[1], refColors[2], refColors[0]],
+            [refColors[2], refColors[0], refColors[1]]
+          ].map((r) => r.join("-")).join(" / ");
+          cornerErrorMsg =
+            `Corner slot ${slot.name} has colors [${sc.join(", ")}] in an invalid cyclic order. ` +
+            `The ${homeSlot.name} piece (${homeSlot.colors.join("-")}) is a single-chirality piece; ` +
+            `valid arrangements here are: ${validRotations}.`;
+          break;
+        }
+
         const wyPos = sc.findIndex((col) => col === "W" || col === "Y");
         if (wyPos === -1) {
           cornersValid = false;
@@ -1211,7 +1237,7 @@
       const twistOk = twistSum % 3 === 0;
       details.push({
         ok: true,
-        text: "All 8 corner pieces match standard color combinations with no duplicates."
+        text: "All 8 corner pieces match standard color combinations, valid cyclic (chirality) order, with no duplicates."
       });
       details.push({
         ok: twistOk,
@@ -1269,7 +1295,7 @@
 
       return {
         solvable: true,
-        reason: "Cube state satisfies all 4×4×4 invariants (sticker counts, centers, corner sets & twist sum, and wing pairs).",
+        reason: "Cube state satisfies all 4×4×4 invariants (sticker counts, centers, corner sets, chirality & twist sum, and wing pairs).",
         details
       };
     }

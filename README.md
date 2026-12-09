@@ -24,6 +24,7 @@ A single-file, zero-dependency HTML application that implements an interactive 3
 - **Solvability Checker**
   - Verifies exact sticker counts (16 of each color) and center sticker counts (4 of each color across the 24 center stickers).
   - Checks corner piece validity, uniqueness, and corner orientation twist sum modulo 3 using `W`/`Y` reference stickers.
+  - Checks corner piece chirality (cyclic color order): each corner's three colors must run in the physically valid cyclic direction around the piece, rejecting mirror-image arrangements (e.g. a `W-B-R` corner cannot appear as `W-R-B`).
   - Checks all 24 wing edge pieces (accounting for twin wings per edge pair) and validates slot sticker orientation.
   - Checks permutation parity alignment (`corner_swaps % 2 === wing_swaps % 2`).
 - **Helper Controls**
