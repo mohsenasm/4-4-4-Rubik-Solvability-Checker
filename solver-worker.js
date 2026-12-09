@@ -1,0 +1,119 @@
+/*!
+ * solver-worker.js — Web Worker wrapper around threephase.js.
+ *
+ * The ~10.5 MB of solver lookup tables (threephase.data + twophase.data,
+ * produced by generate-solver-data.mjs) are NOT part of the page: they are
+ * downloaded on demand the first time the user clicks "Solve", with progress
+ * reporting, and then cached by the browser.
+ *
+ * Messages (worker <- page):
+ *   { cmd: 'init' }                      start download + initialization
+ *   { cmd: 'solve', facelet, id }        solve a 96-char URFDLB facelet string
+ * Messages (worker -> page):
+ *   { type: 'progress', stage, ... }     download / init progress
+ *   { type: 'ready' }                    solver initialized
+ *   { type: 'solving', id }
+ *   { type: 'solved', solution, id, ms }
+ *   { type: 'error', message, id }
+ */
+'use strict';
+
+importScripts('threephase.js');
+
+const { min2phase, threephase } = self;
+const DataInput = threephase.DataInput; // java.io.DataInput equivalent (big-endian)
+
+let search = null;        // threephase.Search instance
+let initPromise = null;   // in-flight initialization
+
+function post(obj) {
+  self.postMessage(obj);
+}
+
+async function fetchArrayBuffer(url, onProgress) {
+  const res = await fetch(url, { cache: 'force-cache' });
+  if (!res.ok) {
+    throw new Error(`Could not download ${url} (HTTP ${res.status})`);
+  }
+  const total = Number(res.headers.get('Content-Length')) || 0;
+  if (!res.body || !total || typeof res.body.getReader !== 'function') {
+    return res.arrayBuffer(); // no streaming support: fetch as a whole
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.length;
+    if (onProgress) onProgress(received, total);
+  }
+  const out = new Uint8Array(received);
+  let off = 0;
+  for (const c of chunks) {
+    out.set(c, off);
+    off += c.length;
+  }
+  return out.buffer;
+}
+
+function readLocal(path) {
+  // fetch returns ArrayBuffer in workers
+  return fetch(path, { cache: 'force-cache' });
+}
+
+async function initSolver() {
+  post({ type: 'progress', stage: 'download-start' });
+
+  const [tp2Buf, tpBuf] = await Promise.all([
+    fetchArrayBuffer('twophase.data', (received, total) =>
+      post({ type: 'progress', stage: 'download', file: 'twophase.data', received, total })),
+    fetchArrayBuffer('threephase.data', (received, total) =>
+      post({ type: 'progress', stage: 'download', file: 'threephase.data', received, total })),
+  ]);
+
+  post({ type: 'progress', stage: 'init', part: 'Reading solver tables' });
+  min2phase.Tools.initFrom(new DataInput(tp2Buf));
+
+  post({ type: 'progress', stage: 'init', part: 'Building move tables (centers)' });
+  await new Promise(r => setTimeout(r, 0));
+  threephase.Tools.initFrom(new DataInput(tpBuf));
+
+  post({ type: 'progress', stage: 'init', part: 'Ready' });
+  search = new threephase.Search();
+  post({ type: 'ready' });
+}
+
+async function ensureReady() {
+  if (search) return;
+  if (!initPromise) {
+    initPromise = initSolver().catch(err => {
+      initPromise = null; // allow a retry after a failure
+      throw err;
+    });
+  }
+  await initPromise;
+}
+
+self.onmessage = async (e) => {
+  const msg = e.data || {};
+  try {
+    if (msg.cmd === 'init') {
+      await ensureReady();
+      return;
+    }
+    if (msg.cmd === 'solve') {
+      await ensureReady();
+      post({ type: 'solving', id: msg.id });
+      const t0 = performance.now();
+      // solving runs ~0.5-2 s; let the "solving" message paint first
+      await new Promise(r => setTimeout(r, 30));
+      const solution = search.solution(msg.facelet);
+      post({ type: 'solved', solution, id: msg.id, ms: Math.round(performance.now() - t0) });
+      return;
+    }
+  } catch (err) {
+    post({ type: 'error', message: String(err && err.message || err), id: msg.id });
+  }
+};

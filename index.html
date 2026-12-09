@@ -591,6 +591,196 @@
       border-radius: 2px;
       border: 0.3px solid rgba(15, 23, 42, 0.5);
     }
+
+    /* ===== Solver (Solve button, data download, solution player) ===== */
+    [hidden] { display: none !important; }
+
+    .solve-panel {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .solve-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .solve-btn {
+      min-width: 108px;
+    }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .progress-track {
+      height: 10px;
+      border-radius: 5px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      border-radius: 5px;
+      transition: width 0.15s;
+    }
+
+    .solution-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .solution-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.95rem;
+      letter-spacing: 0.06em;
+      line-height: 1.7;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      word-break: break-word;
+    }
+
+    .mini-btn {
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+    }
+
+    .player-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      transition: box-shadow 0.2s;
+    }
+
+    .player-bar.floating {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 60;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+      max-width: calc(100vw - 24px);
+    }
+
+    .player-bar button.icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 34px;
+      padding: 0;
+    }
+
+    .player-bar button.icon-btn svg {
+      width: 14px;
+      height: 14px;
+      display: block;
+    }
+
+    .player-bar button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .speed-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    .speed-label select {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 0.78rem;
+    }
+
+    .move-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .move-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .move-chip:hover {
+      border-color: var(--accent);
+    }
+
+    .move-chip.done {
+      color: var(--muted);
+      border-color: transparent;
+      background: rgba(34, 197, 94, 0.08);
+    }
+
+    .move-chip.current {
+      border-color: var(--accent);
+      background: #0c4a6e;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+
+    .move-chip.rotation {
+      font-style: italic;
+      color: var(--warn);
+    }
+
+    .solver-credit {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .solver-credit a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .solver-credit a:hover {
+      text-decoration: underline;
+    }
+
+    .sticker-3d.animating {
+      will-change: transform;
+    }
   </style>
 </head>
 <body>
@@ -652,6 +842,52 @@
         <div id="statusSummary" class="check-meta">Edit the cube state to update the solvability check.</div>
       </div>
       <ul id="checksList" class="checks-list"></ul>
+
+      <div class="solve-panel" id="solvePanel">
+        <div class="solve-bar">
+          <button id="btnSolve" type="button" class="primary solve-btn" title="Find a solution with the three-phase TPR solver">Solve</button>
+          <span id="solveStatus" class="check-meta">Runs the TPR-4x4x4-Solver in your browser. First use downloads ~10.5 MB of solver tables, then everything is instant and cached.</span>
+        </div>
+        <div id="solveProgressWrap" class="progress-wrap" hidden>
+          <div class="progress-track"><div id="solveProgressBar" class="progress-bar"></div></div>
+          <span id="solveProgressText" class="check-meta"></span>
+        </div>
+        <div id="solutionPanel" hidden>
+          <div class="solution-head">
+            <span id="solutionMeta" class="check-meta"></span>
+            <button id="btnCopySolution" type="button" class="mini-btn">Copy</button>
+          </div>
+          <div id="solutionText" class="solution-text"></div>
+          <div class="player-bar" id="playerBar" role="toolbar" aria-label="Solution playback">
+            <button id="btnPlayerFirst" type="button" class="icon-btn" title="Back to the scrambled cube">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="2.2" height="12" fill="currentColor"/><path d="M13.5 2v12L5.5 8z" fill="currentColor"/></svg>
+            </button>
+            <button id="btnPlayerPrev" type="button" class="icon-btn" title="Step one move backward">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2v12L3.5 8z" fill="currentColor"/><rect x="11.5" y="2" width="2.2" height="12" fill="currentColor"/></svg>
+            </button>
+            <button id="btnPlayerPlay" type="button" class="icon-btn primary" title="Play / pause the solution">
+              <span id="btnPlayerPlayIconPlay" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z" fill="currentColor"/></svg></span>
+              <span id="btnPlayerPlayIconPause" hidden aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2h3v12H4zM9.5 2h3v12h-3z" fill="currentColor"/></svg></span>
+            </button>
+            <button id="btnPlayerNext" type="button" class="icon-btn" title="Step one move forward">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2v12l7.5-6z" fill="currentColor"/><rect x="2.3" y="2" width="2.2" height="12" fill="currentColor"/></svg>
+            </button>
+            <span id="playerPos" class="check-meta">0 / 0</span>
+            <label class="speed-label">Speed
+              <select id="playerSpeed" title="Playback speed">
+                <option value="560">0.5×</option>
+                <option value="300" selected>1×</option>
+                <option value="160">2×</option>
+                <option value="80">4×</option>
+              </select>
+            </label>
+          </div>
+          <div id="moveChips" class="move-chips" aria-label="Solution moves — click to jump to a position"></div>
+          <div class="solver-credit">
+            Solver: <a href="https://github.com/cs0x7f/TPR-4x4x4-Solver" target="_blank" rel="noopener">TPR-4x4x4-Solver</a> + <a href="https://github.com/ChenShuang/min2phase" target="_blank" rel="noopener">min2phase</a> by Shuang Chen, ported to JavaScript (<code>threephase.js</code>)
+          </div>
+        </div>
+      </div>
     </section>
     
     <section class="card">
@@ -792,6 +1028,7 @@
       stateInput.value = format6Rows(state);
       syncVisuals();
       runChecker();
+      if (typeof onCubeStateMutated === "function") onCubeStateMutated();
     }
 
     function cycleSticker(index) {
@@ -1023,20 +1260,24 @@
       } else if (base === "F") {
         if (!isInner) rotateFaceCW(arr, 2);
         const k = isInner ? 1 : 0;
+        // Fix: F/Fw previously cycled the back-adjacent columns of R/L instead of
+        // the front-adjacent ones, which made engine scrambles unsolvable.
         for (let i = 0; i < 4; i++) {
-          arr[idxOf(1, i, 3 - k)] = copy[idxOf(0, 3 - k, i)];
-          arr[idxOf(3, k, 3 - i)] = copy[idxOf(1, i, 3 - k)];
-          arr[idxOf(4, 3 - i, k)] = copy[idxOf(3, k, 3 - i)];
-          arr[idxOf(0, 3 - k, i)] = copy[idxOf(4, 3 - i, k)];
+          arr[idxOf(1, i, k)] = copy[idxOf(0, 3 - k, i)];
+          arr[idxOf(3, k, 3 - i)] = copy[idxOf(1, i, k)];
+          arr[idxOf(4, 3 - i, 3 - k)] = copy[idxOf(3, k, 3 - i)];
+          arr[idxOf(0, 3 - k, i)] = copy[idxOf(4, 3 - i, 3 - k)];
         }
       } else if (base === "B") {
         if (!isInner) rotateFaceCW(arr, 5);
         const k = isInner ? 1 : 0;
+        // Fix: two of the four B transfers had reversed row order, which made
+        // engine scrambles unsolvable.
         for (let i = 0; i < 4; i++) {
-          arr[idxOf(4, 3 - i, k)] = copy[idxOf(0, k, 3 - i)];
+          arr[idxOf(4, 3 - i, k)] = copy[idxOf(0, k, i)];
           arr[idxOf(3, 3 - k, 3 - i)] = copy[idxOf(4, 3 - i, k)];
           arr[idxOf(1, i, 3 - k)] = copy[idxOf(3, 3 - k, 3 - i)];
-          arr[idxOf(0, k, 3 - i)] = copy[idxOf(1, i, 3 - k)];
+          arr[idxOf(0, k, i)] = copy[idxOf(1, i, 3 - k)];
         }
       }
     }
@@ -1666,7 +1907,605 @@
     window.showUnsolvableTests = showUnsolvableTests;
     window.test = showUnsolvableTests; // type `test()` in the console
 
-    // --- Init ---
+    // =====================================================================
+    // --- TPR-4x4x4-Solver integration (Solve button + solution player) ---
+    // The solver itself is a 1:1 JavaScript port of cs0x7f/TPR-4x4x4-Solver
+    // (threephase.js, loaded in a Web Worker). Its ~10.5 MB of lookup tables
+    // (threephase.data + twophase.data, produced by generate-solver-data.mjs)
+    // are downloaded on demand on the first Solve click.
+    // =====================================================================
+    const SOLVER_FACE_LETTER = { W: "U", R: "R", G: "F", Y: "D", O: "L", B: "B" };
+    const CUBE_HALF_PX = 110;      // half of .cube-pivot (220px)
+    const STICKER_PAD_PX = 5;     // .face-3d padding
+    const STICKER_STEP_PX = 53.5; // cell (49.5px) + gap (4px)
+
+    // Face-local unit axes in scene coordinates (x right, y down, z front),
+    // derived from the .face-3d transforms above.
+    const FACE_AXES = {
+      U: { x: [1, 0, 0], y: [0, 0, 1], z: [0, -1, 0] },
+      D: { x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] },
+      F: { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] },
+      B: { x: [-1, 0, 0], y: [0, 1, 0], z: [0, 0, -1] },
+      R: { x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] },
+      L: { x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }
+    };
+
+    // One clockwise quarter turn of each face, as a rotation about the cube center
+    // in scene coordinates (matches the fixed move engine exactly).
+    const MOVE_ROT = {
+      U: { axis: [0, 1, 0], angle: -90 },
+      D: { axis: [0, 1, 0], angle: 90 },
+      R: { axis: [1, 0, 0], angle: 90 },
+      L: { axis: [1, 0, 0], angle: -90 },
+      F: { axis: [0, 0, 1], angle: 90 },
+      B: { axis: [0, 0, 1], angle: -90 }
+    };
+    const ROT_TOKEN_ROT = {
+      y: { axis: [0, 1, 0], angle: -90 },
+      x: { axis: [1, 0, 0], angle: 90 },
+      z: { axis: [0, 0, 1], angle: 90 }
+    };
+    // A whole-cube rotation equals all four layers turning in the same direction:
+    // y = U u d' D'   x = R r l' L'   z = F f b' B'  (in this app's move letters)
+    const ROT_LAYERS = { x: ["R", "r", "l", "L"], y: ["U", "u", "d", "D"], z: ["F", "f", "b", "B"] };
+    const ROT_LAYER_SIGN = [1, 1, -1, -1];
+
+    const solverDom = {
+      btnSolve: document.getElementById("btnSolve"),
+      status: document.getElementById("solveStatus"),
+      progressWrap: document.getElementById("solveProgressWrap"),
+      progressBar: document.getElementById("solveProgressBar"),
+      progressText: document.getElementById("solveProgressText"),
+      solutionPanel: document.getElementById("solutionPanel"),
+      solutionMeta: document.getElementById("solutionMeta"),
+      solutionText: document.getElementById("solutionText"),
+      btnCopy: document.getElementById("btnCopySolution"),
+      playerBar: document.getElementById("playerBar"),
+      btnFirst: document.getElementById("btnPlayerFirst"),
+      btnPrev: document.getElementById("btnPlayerPrev"),
+      btnPlay: document.getElementById("btnPlayerPlay"),
+      btnPlayIconPlay: document.getElementById("btnPlayerPlayIconPlay"),
+      btnPlayIconPause: document.getElementById("btnPlayerPlayIconPause"),
+      btnNext: document.getElementById("btnPlayerNext"),
+      playerPos: document.getElementById("playerPos"),
+      playerSpeed: document.getElementById("playerSpeed"),
+      moveChips: document.getElementById("moveChips")
+    };
+
+    // ---- worker client --------------------------------------------------
+    const solverClient = {
+      worker: null,
+      ready: false,
+      solveId: 0,
+      _initPromise: null,
+      _initRes: null,
+      _initRej: null,
+      _solveWaiter: null,
+      downloads: {},
+
+      connect() {
+        if (this.worker) return this.worker;
+        const w = new Worker("solver-worker.js");
+        w.onmessage = (e) => this.onMessage(e.data);
+        w.onerror = (e) => this._fail(new Error("Worker error: " + (e.message || "unknown")));
+        this.worker = w;
+        return w;
+      },
+
+      _fail(err) {
+        if (this._solveWaiter) { const r = this._solveWaiter; this._solveWaiter = null; r[1](err); }
+        if (this._initRej) { const r = this._initRej; this._initRes = this._initRej = null; this._initPromise = null; r(err); }
+      },
+
+      onMessage(msg) {
+        switch (msg.type) {
+          case "progress":
+            if (msg.stage === "download") {
+              this.downloads[msg.file] = { received: msg.received, total: msg.total };
+              onSolverDownloadProgress(this.downloads);
+            } else if (msg.stage === "init") {
+              onSolverInitProgress(msg.part);
+            }
+            break;
+          case "ready":
+            this.ready = true;
+            if (this._initRes) { const r = this._initRes; this._initRes = this._initRej = null; r(); }
+            break;
+          case "solving":
+            setSolveStatus("Solving…");
+            break;
+          case "solved":
+            if (this._solveWaiter) {
+              const r = this._solveWaiter;
+              this._solveWaiter = null;
+              r[0]({ solution: msg.solution, ms: msg.ms });
+            }
+            break;
+          case "error":
+            this._fail(new Error(msg.message));
+            break;
+        }
+      },
+
+      ensureReady() {
+        if (this.ready) return Promise.resolve();
+        if (!this._initPromise) {
+          this._initPromise = new Promise((resolve, reject) => {
+            this._initRes = resolve;
+            this._initRej = reject;
+            try {
+              this.connect().postMessage({ cmd: "init" });
+            } catch (err) {
+              reject(err);
+            }
+          });
+          this._initPromise.catch(() => { this._initPromise = null; this._initRes = this._initRej = null; });
+        }
+        return this._initPromise;
+      },
+
+      solve(facelet) {
+        return this.ensureReady().then(() => new Promise((resolve, reject) => {
+          this._solveWaiter = [resolve, reject];
+          this.worker.postMessage({ cmd: "solve", facelet, id: ++this.solveId });
+        }));
+      }
+    };
+
+    function setSolveStatus(text, isError) {
+      solverDom.status.textContent = text;
+      solverDom.status.style.color = isError ? "var(--err)" : "";
+    }
+
+    function fmtMB(bytes) {
+      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function onSolverDownloadProgress(downloads) {
+      let received = 0, total = 0, knownTotal = 0;
+      for (const k of Object.keys(downloads)) {
+        received += downloads[k].received;
+        if (downloads[k].total) { total += downloads[k].total; knownTotal++; }
+      }
+      solverDom.progressWrap.hidden = false;
+      if (knownTotal && total > 0) {
+        const pct = Math.min(100, Math.round(received / total * 100));
+        solverDom.progressBar.style.width = pct + "%";
+        solverDom.progressText.textContent = "Downloading solver data… " + fmtMB(received) + " of " + fmtMB(total) + " (" + pct + "%)";
+      } else {
+        solverDom.progressText.textContent = "Downloading solver data… " + fmtMB(received);
+      }
+    }
+
+    function onSolverInitProgress(part) {
+      solverDom.progressWrap.hidden = false;
+      solverDom.progressBar.style.width = "100%";
+      solverDom.progressText.textContent = part === "Ready" ? "Solver ready." : part + "…";
+    }
+
+    // ---- Solve button ----------------------------------------------------
+    let solveBusy = false;
+    async function onSolveClick() {
+      if (solveBusy) return;
+      const parsed = parseTextareaToArray(stateInput.value);
+      const check = is_4x4_solvable(parsed.arr, parsed.rawLength);
+      if (!check.solvable) {
+        setSolveStatus("Cannot solve: the current cube is not solvable — " + check.reason, true);
+        return;
+      }
+      const facelet = parsed.arr.map(ch => SOLVER_FACE_LETTER[ch]).join("");
+      solveBusy = true;
+      solverDom.btnSolve.disabled = true;
+      stopPlayback();
+      invalidatePlayer();
+      try {
+        if (!solverClient.ready) {
+          setSolveStatus("Preparing the solver (first use only)…");
+        } else {
+          setSolveStatus("Solving…");
+        }
+        const t0 = performance.now();
+        const res = await solverClient.solve(facelet);
+        const wallMs = Math.round(performance.now() - t0);
+        solverDom.progressWrap.hidden = true;
+        setupSolution(res.solution, res.ms, wallMs);
+      } catch (err) {
+        solverDom.progressWrap.hidden = true;
+        const hint = /Failed to fetch|Could not download|NetworkError/i.test(err.message)
+          ? " Solver data files not found — serve threephase.data and twophase.data next to index.html over HTTP(S)."
+          : "";
+        setSolveStatus("Solver error: " + err.message + hint, true);
+      } finally {
+        solveBusy = false;
+        solverDom.btnSolve.disabled = false;
+      }
+    }
+
+    // ---- solution model ---------------------------------------------------
+    // Parses the solver output (e.g. "R Uw' F2 … y' z") into playable steps:
+    //  - face turns (U/R/F/D/L/B, optionally wide "Uw", with ' or 2)
+    //  - whole-cube rotations (x/y/z) at the end, which re-orient the solved cube
+    function buildSteps(solString) {
+      const tokens = solString.trim().split(/\s+/).filter(Boolean);
+      const steps = [];
+      for (const tok of tokens) {
+        let m = tok.match(/^([URFDLB])w?([2'])?$/);
+        if (m) {
+          const face = m[1];
+          const suffix = m[2] || "";
+          const turns = suffix === "2" ? 2 : suffix === "'" ? 3 : 1;
+          const appTokens = [];
+          if (tok.includes("w")) {
+            appTokens.push(face + suffix, face.toLowerCase() + suffix);
+          } else {
+            appTokens.push(face + suffix);
+          }
+          const letters = tok.includes("w") ? [face, face.toLowerCase()] : [face];
+          const movedSet = unionMoved(letters);
+          steps.push({
+            kind: "turn", token: tok, appTokens, turns, movedSet,
+            axis: MOVE_ROT[face].axis,
+            angle: MOVE_ROT[face].angle * (turns === 3 ? -1 : turns)
+          });
+          continue;
+        }
+        m = tok.match(/^([xyz])([2'])?$/);
+        if (m) {
+          const axis = m[1];
+          const suffix = m[2] || "";
+          const turns = suffix === "2" ? 2 : suffix === "'" ? 3 : 1;
+          const appTokens = [];
+          for (let li = 0; li < 4; li++) {
+            const raw = ((ROT_LAYER_SIGN[li] * turns) % 4 + 4) % 4;
+            const sfx = raw === 1 ? "" : raw === 2 ? "2" : "'";
+            appTokens.push(ROT_LAYERS[axis][li] + sfx);
+          }
+          steps.push({
+            kind: "rot", token: tok, appTokens, turns, movedSet: null, /* all 96 */
+            axis: ROT_TOKEN_ROT[axis].axis,
+            angle: ROT_TOKEN_ROT[axis].angle * (turns === 3 ? -1 : turns)
+          });
+          continue;
+        }
+        // unknown token — ignore defensively
+      }
+      return { tokens, steps };
+    }
+
+    function unionMoved(letters) {
+      const set = new Set();
+      for (const L of letters) {
+        for (const i of movedStickers(L)) set.add(i);
+      }
+      return Array.from(set);
+    }
+
+    const MOVED_STICKERS_CACHE = {};
+    function movedStickers(letter) {
+      if (MOVED_STICKERS_CACHE[letter]) return MOVED_STICKERS_CACHE[letter];
+      const marker = Array.from({ length: 96 }, (_, i) => i);
+      applyMoveCW(marker, letter);
+      const set = [];
+      for (let i = 0; i < 96; i++) {
+        if (marker[i] !== i) set.push(i);
+      }
+      MOVED_STICKERS_CACHE[letter] = set;
+      return set;
+    }
+
+    // ---- 3D turn animation engine ----------------------------------------
+    function ensureStickerOrigin(idx) {
+      const el = stickers3D[idx];
+      if (el.dataset.originSet) return;
+      const f = Math.floor(idx / 16);
+      const r = Math.floor((idx % 16) / 4);
+      const c = idx % 4;
+      // Cube center expressed in the sticker's own coordinate frame:
+      // (110,110,-110) in face-local, minus the sticker's top-left (5+53.5c, 5+53.5r, 0)
+      const ox = CUBE_HALF_PX - STICKER_PAD_PX - c * STICKER_STEP_PX;
+      const oy = CUBE_HALF_PX - STICKER_PAD_PX - r * STICKER_STEP_PX;
+      el.style.transformOrigin = ox + "px " + oy + "px " + (-CUBE_HALF_PX) + "px";
+      el.dataset.originSet = "1";
+    }
+
+    function localAxisOf(idx, g) {
+      const face = FACES[Math.floor(idx / 16)];
+      const a = FACE_AXES[face];
+      return [
+        g[0] * a.x[0] + g[1] * a.y[0] + g[2] * a.z[0],
+        g[0] * a.x[1] + g[1] * a.y[1] + g[2] * a.z[1],
+        g[0] * a.x[2] + g[1] * a.y[2] + g[2] * a.z[2]
+      ];
+    }
+
+    let animToken = 0;
+    // Animates a rigid rotation of the given stickers about the cube center.
+    // Resolves (with the sticker list) at the final frame, transforms still set,
+    // so the caller can update colors and clear transforms atomically.
+    function animateStickerTurn(stickerIdxs, axisGlobal, angleDeg, durationMs) {
+      return new Promise((resolve) => {
+        const els = [], axs = [];
+        for (const i of stickerIdxs) {
+          ensureStickerOrigin(i);
+          els.push(stickers3D[i]);
+          axs.push(localAxisOf(i, axisGlobal));
+          stickers3D[i].classList.add("animating");
+        }
+        const t0 = performance.now();
+        const token = ++animToken;
+        const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+        function frame(now) {
+          if (token !== animToken) { // superseded — snap clean
+            for (const el of els) { el.style.transform = ""; el.classList.remove("animating"); }
+            resolve(null);
+            return;
+          }
+          const t = Math.min(1, (now - t0) / durationMs);
+          const a = angleDeg * ease(t);
+          for (let k = 0; k < els.length; k++) {
+            els[k].style.transform = "rotate3d(" + axs[k][0] + "," + axs[k][1] + "," + axs[k][2] + "," + a.toFixed(3) + "deg)";
+          }
+          if (t < 1) {
+            requestAnimationFrame(frame);
+          } else {
+            resolve(els);
+          }
+        }
+        requestAnimationFrame(frame);
+      });
+    }
+
+    function clearAnimated(els) {
+      if (!els) return;
+      for (const el of els) {
+        el.style.transform = "";
+        el.classList.remove("animating");
+      }
+    }
+
+    // ---- solution player --------------------------------------------------
+    const player = {
+      active: false,
+      steps: [],
+      tokens: [],
+      initialState: null,
+      pos: 0,
+      playing: false,
+      busy: false,
+      lock: false // player-triggered state updates must not invalidate it
+    };
+
+    function playerSetStateTo(k) {
+      player.lock = true;
+      try {
+        const s = player.initialState.slice();
+        for (let i = 0; i < k; i++) {
+          for (const tok of player.steps[i].appTokens) applyMove(s, tok);
+        }
+        state = s;
+        commitStateChange();
+      } finally {
+        player.lock = false;
+      }
+    }
+
+    function onCubeStateMutated() {
+      if (player.lock) return;
+      if (player.active) {
+        stopPlayback();
+        invalidatePlayer();
+      }
+    }
+
+    function invalidatePlayer() {
+      if (!player.active) return;
+      player.active = false;
+      player.playing = false;
+      player.steps = [];
+      player.tokens = [];
+      player.initialState = null;
+      player.pos = 0;
+      solverDom.solutionPanel.hidden = true;
+      solverDom.playerBar.classList.remove("floating");
+    }
+
+    function stopPlayback() {
+      player.playing = false;
+      animToken++; // cancel any in-flight animation
+      updatePlayerUI();
+    }
+
+    function setupSolution(solString, solveMs, wallMs) {
+      const { tokens, steps } = buildSteps(solString);
+      player.active = true;
+      player.steps = steps;
+      player.tokens = tokens;
+      player.initialState = state.slice();
+      player.pos = 0;
+      player.playing = false;
+      player.busy = false;
+      setSolveStatus("Solved — use the player below to watch the solution (play, step forward / backward).");
+
+      const moveCount = steps.filter(s => s.kind === "turn").length;
+      const rotCount = steps.length - moveCount;
+      solverDom.solutionPanel.hidden = false;
+      solverDom.solutionText.textContent = solString.trim();
+      solverDom.solutionMeta.textContent = moveCount === 0
+        ? "This cube is already solved." + (rotCount ? " (only an orientation adjustment is needed)" : "")
+        : "Solved in " + (solveMs / 1000).toFixed(2) + " s — " + moveCount + " moves"
+          + (rotCount ? " + orientation" : "")
+          + (wallMs > solveMs + 400 ? " (incl. " + ((wallMs - solveMs) / 1000).toFixed(1) + " s one-time setup)" : "");
+      renderMoveChips();
+      updatePlayerUI();
+      solverDom.solutionPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function renderMoveChips() {
+      solverDom.moveChips.innerHTML = "";
+      player.steps.forEach((step, i) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "move-chip" + (step.kind === "rot" ? " rotation" : "");
+        chip.textContent = step.token;
+        chip.title = "Jump to position " + (i + 1) + " of " + player.steps.length;
+        chip.addEventListener("click", () => onChipJump(i + 1));
+        solverDom.moveChips.appendChild(chip);
+      });
+    }
+
+    function updatePlayerUI() {
+      const n = player.steps.length;
+      const pos = player.pos;
+      solverDom.playerPos.textContent = pos + " / " + n;
+      solverDom.btnFirst.disabled = !player.active || pos === 0 || player.busy;
+      solverDom.btnPrev.disabled = !player.active || pos === 0 || player.busy;
+      solverDom.btnNext.disabled = !player.active || pos >= n || player.busy;
+      solverDom.btnPlay.disabled = !player.active || pos >= n;
+      solverDom.btnPlayIconPlay.hidden = player.playing;
+      solverDom.btnPlayIconPause.hidden = !player.playing;
+      const chips = solverDom.moveChips.children;
+      for (let i = 0; i < chips.length; i++) {
+        chips[i].classList.toggle("done", i < pos);
+        chips[i].classList.toggle("current", i === pos && pos < n);
+      }
+      const midSolution = player.active && player.pos > 0 && player.pos < n;
+      solverDom.playerBar.classList.toggle("floating", player.playing || midSolution);
+    }
+
+    function stepDuration(turns) {
+      const base = Number(solverDom.playerSpeed.value) || 300;
+      return Math.round(base * (turns === 2 ? 1.65 : 1));
+    }
+
+    async function stepForwardInternal() {
+      const step = player.steps[player.pos];
+      const stickerSet = step.kind === "rot" ? ALL_STICKERS : step.movedSet;
+      const els = await animateStickerTurn(stickerSet, step.axis, step.angle, stepDuration(step.turns));
+      if (els === null) return false; // superseded
+      // apply the move to the sticker state and clear the animation atomically
+      player.lock = true;
+      try {
+        for (const tok of step.appTokens) applyMove(state, tok);
+        commitStateChange();
+      } finally {
+        player.lock = false;
+      }
+      clearAnimated(els);
+      player.pos++;
+      return true;
+    }
+
+    async function stepBackwardInternal() {
+      const step = player.steps[player.pos - 1];
+      const stickerSet = step.kind === "rot" ? ALL_STICKERS : step.movedSet;
+      const els = await animateStickerTurn(stickerSet, step.axis, -step.angle, stepDuration(step.turns));
+      if (els === null) return false;
+      playerSetStateTo(player.pos - 1);
+      clearAnimated(els);
+      player.pos--;
+      return true;
+    }
+
+    async function onStepForward() {
+      if (player.busy || !player.active || player.pos >= player.steps.length) return;
+      player.busy = true;
+      try {
+        await stepForwardInternal();
+      } finally {
+        player.busy = false;
+      }
+      updatePlayerUI();
+    }
+
+    async function onStepBackward() {
+      if (player.busy || !player.active || player.pos === 0) return;
+      player.busy = true;
+      try {
+        await stepBackwardInternal();
+      } finally {
+        player.busy = false;
+      }
+      updatePlayerUI();
+    }
+
+    function onJumpToStart() {
+      if (player.busy || !player.active) return;
+      stopPlayback();
+      animToken++;
+      playerSetStateTo(0);
+      player.pos = 0;
+      updatePlayerUI();
+    }
+
+    function onChipJump(k) {
+      if (player.busy || !player.active || k === player.pos) return;
+      stopPlayback();
+      animToken++;
+      playerSetStateTo(k);
+      player.pos = k;
+      updatePlayerUI();
+    }
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    async function onPlayPause() {
+      if (player.playing) {
+        stopPlayback();
+        return;
+      }
+      if (!player.active || player.pos >= player.steps.length) return;
+      player.playing = true;
+      solverDom.playerBar.classList.add("floating");
+      updatePlayerUI();
+      sceneBox.scrollIntoView({ behavior: "smooth", block: "center" });
+      while (player.playing && player.pos < player.steps.length) {
+        player.busy = true;
+        let ok;
+        try {
+          ok = await stepForwardInternal();
+        } finally {
+          player.busy = false;
+        }
+        if (!ok) { updatePlayerUI(); return; } // superseded: refresh, so buttons don't stay stale-disabled
+        updatePlayerUI();
+        if (!player.playing || player.pos >= player.steps.length) break;
+        await sleep(45);
+      }
+      if (player.playing && player.pos >= player.steps.length) {
+        player.playing = false;
+      }
+      updatePlayerUI();
+    }
+
+    const ALL_STICKERS = Array.from({ length: 96 }, (_, i) => i);
+
+    // ---- copy button ------------------------------------------------------
+    solverDom.btnCopy.addEventListener("click", async () => {
+      const text = solverDom.solutionText.textContent;
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        solverDom.btnCopy.textContent = "Copied!";
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        solverDom.btnCopy.textContent = "Copied!";
+      }
+      setTimeout(() => { solverDom.btnCopy.textContent = "Copy"; }, 1200);
+    });
+
+    // ---- wire up ----------------------------------------------------------
+    solverDom.btnSolve.addEventListener("click", onSolveClick);
+    solverDom.btnFirst.addEventListener("click", onJumpToStart);
+    solverDom.btnPrev.addEventListener("click", onStepBackward);
+    solverDom.btnPlay.addEventListener("click", onPlayPause);
+    solverDom.btnNext.addEventListener("click", onStepForward);
+
+  // --- Init ---
     buildBrushBar();
     build3DCube();
     build2DNet();
