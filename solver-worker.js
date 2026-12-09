@@ -15,6 +15,9 @@
  *   { type: 'solving', id }
  *   { type: 'solved', solution, id, ms }
  *   { type: 'error', message, id }
+ *
+ * All commands are serialized through a single task chain: the Search
+ * instance is stateful, so two overlapping solves would corrupt each other.
  */
 'use strict';
 
@@ -30,37 +33,49 @@ function post(obj) {
   self.postMessage(obj);
 }
 
-async function fetchArrayBuffer(url, onProgress) {
-  const res = await fetch(url, { cache: 'force-cache' });
-  if (!res.ok) {
-    throw new Error(`Could not download ${url} (HTTP ${res.status})`);
-  }
-  const total = Number(res.headers.get('Content-Length')) || 0;
-  if (!res.body || !total || typeof res.body.getReader !== 'function') {
-    return res.arrayBuffer(); // no streaming support: fetch as a whole
-  }
-  const reader = res.body.getReader();
-  const chunks = [];
-  let received = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    received += value.length;
-    if (onProgress) onProgress(received, total);
-  }
-  const out = new Uint8Array(received);
-  let off = 0;
-  for (const c of chunks) {
-    out.set(c, off);
-    off += c.length;
-  }
-  return out.buffer;
-}
+// Fetch with progress reporting and a stall guard: if no bytes arrive for
+// DOWNLOAD_STALL_MS, the transfer is aborted (a hung proxy/connection would
+// otherwise leave the UI in "downloading" forever).
+const DOWNLOAD_STALL_MS = 25000;
 
-function readLocal(path) {
-  // fetch returns ArrayBuffer in workers
-  return fetch(path, { cache: 'force-cache' });
+async function fetchArrayBuffer(url, onProgress) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let stallTimer = null;
+  const resetStall = () => {
+    if (stallTimer) clearTimeout(stallTimer);
+    if (ctrl) stallTimer = setTimeout(() => ctrl.abort(new Error('Download of ' + url + ' stalled')), DOWNLOAD_STALL_MS);
+  };
+  resetStall();
+  try {
+    const res = await fetch(url, { cache: 'force-cache', signal: ctrl ? ctrl.signal : undefined });
+    if (!res.ok) {
+      throw new Error(`Could not download ${url} (HTTP ${res.status})`);
+    }
+    const total = Number(res.headers.get('Content-Length')) || 0;
+    if (!res.body || !total || typeof res.body.getReader !== 'function') {
+      return res.arrayBuffer(); // no streaming support: fetch as a whole
+    }
+    const reader = res.body.getReader();
+    const chunks = [];
+    let received = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      resetStall();
+      if (done) break;
+      chunks.push(value);
+      received += value.length;
+      if (onProgress) onProgress(received, total);
+    }
+    const out = new Uint8Array(received);
+    let off = 0;
+    for (const c of chunks) {
+      out.set(c, off);
+      off += c.length;
+    }
+    return out.buffer;
+  } finally {
+    if (stallTimer) clearTimeout(stallTimer);
+  }
 }
 
 async function initSolver() {
@@ -96,24 +111,31 @@ async function ensureReady() {
   await initPromise;
 }
 
-self.onmessage = async (e) => {
-  const msg = e.data || {};
-  try {
-    if (msg.cmd === 'init') {
-      await ensureReady();
-      return;
-    }
-    if (msg.cmd === 'solve') {
-      await ensureReady();
-      post({ type: 'solving', id: msg.id });
-      const t0 = performance.now();
-      // solving runs ~0.5-2 s; let the "solving" message paint first
-      await new Promise(r => setTimeout(r, 30));
-      const solution = search.solution(msg.facelet);
-      post({ type: 'solved', solution, id: msg.id, ms: Math.round(performance.now() - t0) });
-      return;
-    }
-  } catch (err) {
-    post({ type: 'error', message: String(err && err.message || err), id: msg.id });
+async function handleMessage(msg) {
+  if (msg.cmd === 'init') {
+    await ensureReady();
+    return;
   }
+  if (msg.cmd === 'solve') {
+    await ensureReady();
+    post({ type: 'solving', id: msg.id });
+    const t0 = performance.now();
+    // solving runs ~0.5-2 s; let the "solving" message paint first
+    await new Promise(r => setTimeout(r, 30));
+    const solution = search.solution(msg.facelet);
+    post({ type: 'solved', solution, id: msg.id, ms: Math.round(performance.now() - t0) });
+    return;
+  }
+}
+
+// Serialize every command: the shared Search instance must never serve two
+// interleaved solves at once.
+let taskChain = Promise.resolve();
+self.onmessage = (e) => {
+  const msg = e.data || {};
+  taskChain = taskChain
+    .then(() => handleMessage(msg))
+    .catch(err => {
+      post({ type: 'error', message: String(err && err.message || err), id: msg.id });
+    });
 };
