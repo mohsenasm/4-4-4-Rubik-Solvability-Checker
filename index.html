@@ -1426,6 +1426,9 @@
       document.getElementById("sceneBox").scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
+    let galleryEntries = [];
+    let testMode = false;
+
     function renderGallery(entries) {
       const grid = document.getElementById("galleryGrid");
       grid.innerHTML = "";
@@ -1449,6 +1452,16 @@
         label.className = "gallery-name";
         label.textContent = entry.name;
         item.appendChild(label);
+        // In test mode, badge every gallery item with its solvability verdict.
+        if (testMode) {
+          const res = is_4x4_solvable(entry.state, 96);
+          item.title = res.solvable ? entry.name + " — solvable" : entry.name + " — " + res.reason;
+          const badge = document.createElement("div");
+          badge.className = "gallery-name";
+          badge.textContent = res.solvable ? "solvable ✓" : "UNSOLVABLE ✗";
+          badge.style.color = res.solvable ? "var(--ok)" : "var(--err)";
+          item.appendChild(badge);
+        }
         item.addEventListener("click", () => loadGalleryDesign(entry));
         grid.appendChild(item);
       }
@@ -1468,6 +1481,7 @@
         return;
       }
       const entries = parseGallery(text);
+      galleryEntries = entries;
       renderGallery(entries);
     }
 
@@ -1520,6 +1534,10 @@
         const galleryCard = document.getElementById("galleryCard");
         galleryCard.parentNode.insertBefore(unsolvableSection, galleryCard.nextSibling);
       }
+
+      // Test mode: also badge the Design Gallery items with their verdicts.
+      testMode = true;
+      renderGallery(galleryEntries);
 
       const grid = unsolvableSection.querySelector("#unsolvableGrid");
       grid.innerHTML = "";
