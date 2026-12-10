@@ -58,7 +58,7 @@ BBBBBBBBBBBBBBBB
 **If this PR adds a new design (`data/gallery.txt`):**
 
 1. Copy the 6-line sticker state of your design (only the `W/R/G/Y/O/B` lines, without the `name:` line).
-2. Open the [site](https://asemanmanzar.ir/4x4x4-Rubiks-Cube-Solvability-Checker/) and paste the state into the **State Input** text box.
+2. Open the [site](https://asemanmanzar.ir/4x4x4-Rubiks-Cube/) and paste the state into the **State Input** text box.
 3. Confirm the 3D cube and 2D net render your pattern correctly and the character counter shows **96 / 96 stickers**.
 4. Click the **Solvability** button and read the **Solvability Diagnostics** panel — your design **must pass** the solvability check. If it reports UNSOLVABLE (FAIL), fix the state before submitting.
 

@@ -44,7 +44,7 @@ Within each face line, the 16 characters are read left-to-right, top-to-bottom (
 
 ### Validating your design
 
-1. Open the [website](https://asemanmanzar.ir/4x4x4-Rubiks-Cube-Solvability-Checker/) and paste the state into the **State Input** text box.
+1. Open the [website](https://asemanmanzar.ir/4x4x4-Rubiks-Cube/) and paste the state into the **State Input** text box.
 2. The **Solvability Diagnostics** panel will tell you whether the state is a physically solvable 4×4×4 cube. **Designs must be solvable** — make sure the checker passes before submitting.
 
 If you prefer not to open a pull request, you can also submit your design by [opening an issue](issues/new/choose) with the **"Submit a design to the gallery"** template — just fill in the name and the 6 sticker lines.

@@ -41,7 +41,7 @@ body:
     id: validation
     attributes:
       label: Validation on the website
-      description: Confirm you tested the state on the [site](https://asemanmanzar.ir/4x4x4-Rubiks-Cube-Solvability-Checker/) before submitting.
+      description: Confirm you tested the state on the [site](https://asemanmanzar.ir/4x4x4-Rubiks-Cube/) before submitting.
       options:
         - label: I pasted the state into the **State Input** box and the counter showed **96 / 96 stickers**.
         - label: The 3D cube and the 2D net render the pattern as I intended.
