@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or feedback about the visualizer
+    url: https://asemanmanzar.ir/4x4x4-Rubiks-Cube-Solvability-Checker/
+    about: Try the visualizer first — many questions (how to use the brush, state input, solver) are answered there.

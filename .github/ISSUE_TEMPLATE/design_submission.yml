@@ -1,0 +1,62 @@
+name: Submit a design to the gallery
+description: Propose a new cube design to be added to data/gallery.txt
+labels: ["design submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing your design! Use this form to propose a new pattern for the **Design Gallery**.
+
+        > **Tip:** Opening a pull request that adds your block to `data/gallery.txt` is even better — it is the fastest way to get your design accepted. Use this issue form if you cannot or prefer not to open a PR.
+
+        ### Design rules (short version)
+        - The sticker state is **6 lines of 16 characters**, in face order `U, R, F, D, L, B`, using only the characters `W R G Y O B`.
+        - The whole state must contain exactly **96 stickers**, with exactly **16 of each color**.
+        - The design must be **physically solvable** — the checker must report SOLVABLE.
+
+  - type: input
+    id: design-name
+    attributes:
+      label: Design name
+      description: A short, descriptive, unique name (this becomes the `name:` line in `data/gallery.txt`).
+      placeholder: e.g. Checkerboard Diagonal
+    validations:
+      required: true
+
+  - type: textarea
+    id: sticker-state
+    attributes:
+      label: Sticker state
+      description: Paste the 6 sticker lines only (no `name:` line, no `---` separator). One design per issue, please.
+      placeholder: |
+        WWWWOWWWWWWWWWWW
+        RRRRRRRRRRRRRRRR
+        ...
+        BBBBBBBBBBBBBBBB
+      render: text
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: validation
+    attributes:
+      label: Validation on the website
+      description: Confirm you tested the state on the [site](https://asemanmanzar.ir/4x4x4-Rubiks-Cube-Solvability-Checker/) before submitting.
+      options:
+        - label: I pasted the state into the **State Input** box and the counter showed **96 / 96 stickers**.
+        - label: The 3D cube and the 2D net render the pattern as I intended.
+        - label: The **Solvability** button reports **SOLVABLE** (the Solvability Diagnostics panel passes).
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (optional)
+      description: Inspiration, how you built the pattern, links to images of the real cube, anything else we should know.
+      placeholder: This pattern is the classic "X" flown at competitions...
+
+  - type: checkboxes
+    id: followup
+    attributes:
+      label: Follow-up
+      options:
+        - label: I plan to open a pull request myself (maintainers can close this issue once the PR merges).
