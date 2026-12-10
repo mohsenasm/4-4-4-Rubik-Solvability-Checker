@@ -1,9 +1,11 @@
 /*!
  * solver-worker.js — Web Worker wrapper around threephase.js.
  *
- * The ~10.5 MB of solver lookup tables (threephase.data + twophase.data,
- * produced by generate-solver-data.mjs) are NOT part of the page: they are
- * downloaded on demand the first time the user clicks "Solve", with progress
+ * The ~10.5 MB of solver lookup tables are stored gzipped next to the page
+ * as data/threephase.data.gz + data/twophase.data.gz (produced by
+ * tools/generate-solver-data.mjs). They are NOT part of the page: they are
+ * downloaded on demand the first time the user clicks "Solve", decompressed
+ * in JS with the browser's native DecompressionStream, with progress
  * reporting, and then cached by the browser.
  *
  * Messages (worker <- page):
@@ -21,7 +23,7 @@
  */
 'use strict';
 
-importScripts('threephase.js');
+importScripts('threephase.js'); // same directory as this worker (js/)
 
 const { min2phase, threephase } = self;
 const DataInput = threephase.DataInput; // java.io.DataInput equivalent (big-endian)
@@ -78,15 +80,29 @@ async function fetchArrayBuffer(url, onProgress) {
   }
 }
 
+// Decompress a gzip payload in the worker using the browser's native
+// DecompressionStream (Chrome 80+, Firefox 113+, Safari 16.4+).
+async function gunzipArrayBuffer(buffer) {
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('This browser does not support DecompressionStream, which is required to unpack the .data.gz solver tables.');
+  }
+  const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).arrayBuffer();
+}
+
 async function initSolver() {
   post({ type: 'progress', stage: 'download-start' });
 
-  const [tp2Buf, tpBuf] = await Promise.all([
-    fetchArrayBuffer('twophase.data', (received, total) =>
-      post({ type: 'progress', stage: 'download', file: 'twophase.data', received, total })),
-    fetchArrayBuffer('threephase.data', (received, total) =>
-      post({ type: 'progress', stage: 'download', file: 'threephase.data', received, total })),
+  const [tp2Gz, tpGz] = await Promise.all([
+    fetchArrayBuffer('../data/twophase.data.gz', (received, total) =>
+      post({ type: 'progress', stage: 'download', file: 'twophase.data.gz', received, total })),
+    fetchArrayBuffer('../data/threephase.data.gz', (received, total) =>
+      post({ type: 'progress', stage: 'download', file: 'threephase.data.gz', received, total })),
   ]);
+
+  post({ type: 'progress', stage: 'init', part: 'Unpacking solver tables' });
+  const tp2Buf = await gunzipArrayBuffer(tp2Gz);
+  const tpBuf = await gunzipArrayBuffer(tpGz);
 
   post({ type: 'progress', stage: 'init', part: 'Reading solver tables' });
   min2phase.Tools.initFrom(new DataInput(tp2Buf));

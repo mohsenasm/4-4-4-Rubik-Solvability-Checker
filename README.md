@@ -1,11 +1,11 @@
 # 4×4×4 Rubik's Cube Visualizer & Solvability Checker
 
-A HTML application that implements an interactive 3D and 2D 4×4×4 Rubik's Cube visualizer alongside a solvability validator, and a built-in solver.
+A static HTML/JS/CSS application that implements an interactive 3D and 2D 4×4×4 Rubik's Cube visualizer alongside a solvability validator, and a built-in solver. No build step, no external dependencies — plain classic scripts served as-is.
 
 ## Features
 
 - **Interactive 3D Cube View**
-  - Renders a 4×4×4 cube with all 96 stickers across six faces (`U`, `R`, `F`, `D`, `L`, `B`) using CSS 3D transforms (`perspective` and `transform-style: preserve-3d`).
+  - Renders a 4×4×4 cube with all 96 stickers across six faces (`U`, `R`, `F`, `D`, `L`, `B`), drawn with [three.js](https://threejs.org/) (vendored locally in `js/vendor/`).
   - Supports click-and-drag orbiting around the X and Y axes and includes a **Reset Camera** button.
   - Clicking a 3D sticker cycles its color (`W`, `R`, `G`, `Y`, `O`, `B`) and syncs changes to the 2D net and state input.
 - **2D Cube Net & Color Brush**
@@ -29,14 +29,55 @@ A HTML application that implements an interactive 3D and 2D 4×4×4 Rubik's Cube
   - Checks permutation parity alignment (`corner_swaps % 2 === wing_swaps % 2`).
 - **Solver (Solution Player)**
   - Finds a solution for the current cube state with the **TPR-4x4x4-Solver** (three-phase reduction) and **min2phase** (3×3×3 two-phase) engines, both running entirely in the browser inside a Web Worker.
-  - On first use, the solver downloads its ~10.5 MB of lookup tables once, caches them, and then solves instantly; the solution is displayed as standard move notation and can be played back on the 3D cube step by step (play, step forward / backward, jump to any move, adjustable speed).
+  - On first use, the solver downloads its lookup tables once (gzipped `threephase.data.gz` + `twophase.data.gz`, ≈3.9 MB total), decompresses them in the browser with `DecompressionStream`, caches them, and then solves instantly; the solution is displayed as standard move notation and can be played back on the 3D cube step by step (play, step forward / backward, jump to any move, adjustable speed).
 
 - **Helper Controls**
   - **Reset Solved:** Restores the solved 6-row cube state.
   - **Random Scramble:** Generates a scrambled state using outer and inner slice moves.
 - **Design Gallery**
-  - Loads premade cube designs from [`gallery.txt`](./gallery.txt) and renders each as a live static 3D preview.
+  - Loads premade cube designs from [`data/gallery.txt`](./data/gallery.txt) and renders each as a live static 3D preview.
   - Clicking a gallery item loads that design into the 3D view, 2D net, and state input.
+
+## Project structure
+
+```
+.
+├── index.html                 # Page markup; loads the scripts below in order
+├── css/
+│   └── style.css              # All application styles
+├── js/                        # Application scripts (classic scripts, one global scope)
+│   ├── cube-state.js          # Cube constants, indexing, 6-row state parsing
+│   ├── dom.js                 # Shared DOM references
+│   ├── brush.js               # Color brush + sticker editing / state commit
+│   ├── cube3d.js              # three.js scene: 3D cube, orbit camera, turn animations
+│   ├── views.js               # 2D net rendering + shared visual sync
+│   ├── move-engine.js         # 4×4×4 move engine (scrambling, playback)
+│   ├── checker.js             # Solvability checker + diagnostics panel
+│   ├── events.js              # Keyboard shortcuts, input & toolbar listeners
+│   ├── gallery.js             # Design gallery
+│   ├── tests.js               # Unsolvable test-case runner (console-only)
+│   ├── solver.js              # Solve button + Web Worker client
+│   ├── solution-player.js     # Solution parsing, move geometry, playback
+│   ├── main.js                # Wiring & initialization (must be loaded last)
+│   ├── threephase.js          # TPR-4x4x4-Solver JS port (loaded inside the worker)
+│   ├── solver-worker.js       # Web Worker: downloads .data.gz, gunzips, runs the solver
+│   └── vendor/
+│       └── three.min.js       # three.js r147 (MIT), vendored — no CDN
+├── data/
+│   ├── gallery.txt            # Design gallery entries
+│   ├── unsolvable_test_cases.txt  # Test cases for the hidden `test` suite
+│   ├── threephase.data.gz     # Solver lookup tables (~3.3 MB gz, generated)
+│   └── twophase.data.gz       # Solver lookup tables (~0.6 MB gz, generated)
+└── tools/
+    └── generate-solver-data.mjs   # Node script that produces the .data.gz files
+```
+
+Notes:
+
+- The scripts in `index.html` are classic (non-module) scripts that share one global scope; their load order in `index.html` is significant and must be preserved.
+- three.js is vendored in `js/vendor/three.min.js` so the site stays fully self-contained (no CDN, no build step). The interactive 3D cube is rendered by `js/cube3d.js`; the small static gallery/test previews still use lightweight CSS 3D transforms.
+- `threephase.data.gz` and `twophase.data.gz` are not required to build or run the page — the worker downloads them on demand on the first **Solve** click and decompresses them in JS (`DecompressionStream`). To regenerate them locally, run `node tools/generate-solver-data.mjs`.
+- Serve the project over HTTP(S) (e.g. `python3 -m http.server 8000`); `file://` will not work because the page `fetch()`es `data/gallery.txt` and `data/unsolvable_test_cases.txt`.
 
 ## License
 

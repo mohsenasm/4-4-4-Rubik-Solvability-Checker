@@ -4,7 +4,7 @@ Thanks for your interest in contributing! The easiest way to contribute is to **
 
 ## Adding a new design
 
-All designs live in [`gallery.txt`](./gallery.txt) next to `index.html`. Designs are separated by a line containing only `---`. Each design is a block like this:
+All designs live in [`data/gallery.txt`](./data/gallery.txt). Designs are separated by a line containing only `---`. Each design is a block like this:
 
 ```
 name: My Design
@@ -49,7 +49,7 @@ Within each face line, the 16 characters are read left-to-right, top-to-bottom (
 
 ## Running the built-in test cases (`test`)
 
-The app ships with a hidden, console-only test runner (no UI button). It loads [`unsolvable_test_cases.txt`](./unsolvable_test_cases.txt) — which uses the exact same block format as `gallery.txt` — and verifies that the checker **rejects every case**. Use it to confirm the solvability checker still works after code changes:
+The app ships with a hidden, console-only test runner (no UI button). It loads [`data/unsolvable_test_cases.txt`](./data/unsolvable_test_cases.txt) — which uses the exact same block format as `data/gallery.txt` — and verifies that the checker **rejects every case**. Use it to confirm the solvability checker still works after code changes:
 
 - **From the JS console:** type `test()` (or call `showUnsolvableTests()`).
 - **From the State Input box:** type the word `test` — it runs the suite, then resets the box to a clean blank state (six rows of `X`).
@@ -60,21 +60,29 @@ What you get:
 - The **Design Gallery** items also get solvability badges (`solvable ✓` / `UNSOLVABLE ✗`) while test mode is active.
 - A console report like `[unsolvable tests] 9/9 correctly rejected` listing each case's reason.
 
-If you change the checker logic in `index.html`, run `test` afterwards and make sure **all cases are still rejected**. To add a new test case, append a block in the `gallery.txt` format to `unsolvable_test_cases.txt` — the case must be physically unsolvable (e.g. a mirrored corner piece, or two edge wings of one color pair sitting in slots with the same handedness).
+If you change the checker logic in [`js/checker.js`](./js/checker.js), run `test` afterwards and make sure **all cases are still rejected**. To add a new test case, append a block in the `gallery.txt` format to `data/unsolvable_test_cases.txt` — the case must be physically unsolvable (e.g. a mirrored corner piece, or two edge wings of one color pair sitting in slots with the same handedness).
 
 ## Submitting your change
 
-1. Commit your edit to `gallery.txt` (and `README.md` if relevant).
+1. Commit your edit to `data/gallery.txt` (and `README.md` if relevant).
 2. Open a **pull request** — the [PR template](./.github/pull_request_template.md) will guide you through the checklist.
 3. Reference any related issue in the PR description.
 
 ## Code changes
 
-This project is intentionally a **single-file, zero-dependency** HTML application. If you change `index.html`:
+This project is a **zero-dependency, no-build-step** static site. There is no bundler or transpiler: `index.html` loads plain classic `<script>` files from `css/` and `js/`, and they share a single global scope. The one vendored library is three.js (`js/vendor/three.min.js`, MIT) — keep it local, do not swap it for a CDN. See the [project structure](./README.md#project-structure) in the README for what each file owns.
 
-- Keep it self-contained — no external scripts, stylesheets, or build steps.
+If you change the code:
+
+- Keep it dependency-free — no external scripts, stylesheets, package installs, or build steps.
+- Put new code in the matching `js/` module (or a new `js/` file added to the script list in `index.html`). The load order of the `<script>` tags in `index.html` is significant — classic scripts share one global scope and later scripts depend on earlier declarations — so keep it intact.
+- 3D rendering is isolated in `js/cube3d.js` (three.js). If you change move geometry, note that the rest of the app uses the original CSS scene convention (x right, y down, z front) and `cube3d.js` mirrors it into three.js's y-up world at the boundary.
+- `js/main.js` performs the wiring and initialization and must stay last.
 - Match the existing code style.
-- Test with the local server (e.g. `python3 -m http.server 8000`), not `file://`.
+- Test with a local server (e.g. `python3 -m http.server 8000`), not `file://` — the page `fetch()`es `data/gallery.txt` and `data/unsolvable_test_cases.txt`, and the solver worker fetches `data/*.data.gz`.
+- If you touched the checker (`js/checker.js`), run the built-in `test` suite afterwards (see above).
+
+The solver's lookup tables (`data/threephase.data.gz` and `data/twophase.data.gz`) are generated artifacts produced by [`tools/generate-solver-data.mjs`](./tools/generate-solver-data.mjs); the page downloads them on demand, decompresses them in JS with `DecompressionStream`, and does not need them at development time.
 
 ## License
 
