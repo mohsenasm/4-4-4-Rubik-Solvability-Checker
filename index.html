@@ -263,6 +263,20 @@
       box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
     }
 
+    /* While a face/wide turn is animating, the backgrounds of the four faces
+       around the turning axis are hidden (see setTurnFacesTransparent). Each
+       sticker then carries its own opaque black backing (5px spread exactly
+       covers the 4px grid gap + 5px face padding), so the static faces still
+       read as solid black plastic and the moving tiles are never sliced by
+       the static background quads. */
+    .scene-box.turning .sticker-3d {
+      box-shadow: 0 0 0 5px #090d16;
+    }
+
+    .scene-box.turning .sticker-3d:hover {
+      box-shadow: 0 0 0 5px #090d16, inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+    }
+
     /* 2D Net & Brush Selector */
     .brush-bar {
       display: flex;
@@ -1171,8 +1185,18 @@
     let downStickerIdx = null;
     const DRAG_THRESHOLD = 4;
 
+    // Whole-cube rotation steps ("rot": x / y / z) are animated on the pivot
+    // itself, as a rotation about a cube-local axis appended after the orbit.
+    // The active turn is kept here so orbit dragging composes with it cleanly.
+    let pivotTurn = null; // { axis: [x, y, z], angle: number }
+
     function updateCamera() {
-      cubePivot.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+      let t = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+      if (pivotTurn) {
+        const [ax, ay, az] = pivotTurn.axis;
+        t += ` rotate3d(${ax},${ay},${az},${pivotTurn.angle.toFixed(3)}deg)`;
+      }
+      cubePivot.style.transform = t;
     }
 
     sceneBox.addEventListener("pointerdown", (e) => {
@@ -2424,6 +2448,80 @@
       }
     }
 
+    // Rigid whole-cube turn for "rot" steps (x / y / z): rotates the cube
+    // pivot instead of the 96 stickers. Animating stickers individually makes
+    // their planes sweep through the six static black face planes, so CSS 3D
+    // plane splitting renders slices of the tiles black mid-turn (worst on
+    // 180-degree turns like y2); rotating the pivot moves faces and stickers
+    // together and nothing can intersect. Resolves true at the final frame
+    // (transform still applied), or null if superseded — the caller then
+    // skips the state commit and this snaps back via the token mismatch path.
+    function animatePivotTurn(axisGlobal, angleDeg, durationMs) {
+      return new Promise((resolve) => {
+        const token = ++animToken;
+        const t0 = performance.now();
+        const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+        pivotTurn = { axis: axisGlobal, angle: 0 };
+        function frame(now) {
+          if (token !== animToken) { // superseded — snap clean
+            pivotTurn = null;
+            updateCamera();
+            resolve(null);
+            return;
+          }
+          const t = Math.min(1, (now - t0) / durationMs);
+          pivotTurn.angle = angleDeg * ease(t);
+          updateCamera();
+          if (t < 1) {
+            requestAnimationFrame(frame);
+          } else {
+            resolve(true);
+          }
+        }
+        requestAnimationFrame(frame);
+      });
+    }
+
+    function finishPivotTurn() {
+      pivotTurn = null;
+      updateCamera();
+    }
+
+    // Face/wide turns rotate individual stickers, whose planes sweep through
+    // the six static black face quads; CSS 3D plane splitting then renders the
+    // swept parts of the tiles black. For a turn of face X, the only static
+    // quads the moving tiles can enter are the four faces around that axis —
+    // and only in the strip whose own stickers are the moving ones. So during
+    // the animation those four backgrounds go transparent (the stickers carry
+    // black backing via the .turning class instead), while face X and its
+    // opposite stay opaque: their planes are invariant under the turn and act
+    // as the physically correct front/back surface of the rotating slab.
+    const TURN_OPPOSITE = { U: "D", D: "U", L: "R", R: "L", F: "B", B: "F" };
+    const TURN_FACE_ELS = {};
+
+    function turnFaceEl(letter) {
+      if (!TURN_FACE_ELS[letter]) {
+        TURN_FACE_ELS[letter] = stickers3D[FACES.indexOf(letter) * 16].parentElement;
+      }
+      return TURN_FACE_ELS[letter];
+    }
+
+    function setTurnFacesTransparent(turnFace, on) {
+      const opp = TURN_OPPOSITE[turnFace];
+      for (const f of FACES) {
+        if (f === turnFace || f === opp) continue;
+        const el = turnFaceEl(f);
+        if (on) {
+          el.style.background = "transparent";
+          el.style.borderColor = "transparent";
+        } else {
+          el.style.background = "";
+          el.style.borderColor = "";
+        }
+      }
+      sceneBox.classList.toggle("turning", on);
+    }
+
     // ---- solution player --------------------------------------------------
     const player = {
       active: false,
@@ -2537,9 +2635,15 @@
 
     async function stepForwardInternal() {
       const step = player.steps[player.pos];
-      const stickerSet = step.kind === "rot" ? ALL_STICKERS : step.movedSet;
-      const els = await animateStickerTurn(stickerSet, step.axis, step.angle, stepDuration(step.turns));
-      if (els === null) return false; // superseded
+      const isRot = step.kind === "rot";
+      if (!isRot) setTurnFacesTransparent(step.token[0], true);
+      const els = isRot
+        ? await animatePivotTurn(step.axis, step.angle, stepDuration(step.turns))
+        : await animateStickerTurn(step.movedSet, step.axis, step.angle, stepDuration(step.turns));
+      if (els === null) { // superseded
+        if (!isRot) setTurnFacesTransparent(step.token[0], false);
+        return false;
+      }
       // apply the move to the sticker state and clear the animation atomically
       player.lock = true;
       try {
@@ -2548,18 +2652,32 @@
       } finally {
         player.lock = false;
       }
-      clearAnimated(els);
+      if (isRot) finishPivotTurn();
+      else {
+        clearAnimated(els);
+        setTurnFacesTransparent(step.token[0], false);
+      }
       player.pos++;
       return true;
     }
 
     async function stepBackwardInternal() {
       const step = player.steps[player.pos - 1];
-      const stickerSet = step.kind === "rot" ? ALL_STICKERS : step.movedSet;
-      const els = await animateStickerTurn(stickerSet, step.axis, -step.angle, stepDuration(step.turns));
-      if (els === null) return false;
+      const isRot = step.kind === "rot";
+      if (!isRot) setTurnFacesTransparent(step.token[0], true);
+      const els = isRot
+        ? await animatePivotTurn(step.axis, -step.angle, stepDuration(step.turns))
+        : await animateStickerTurn(step.movedSet, step.axis, -step.angle, stepDuration(step.turns));
+      if (els === null) {
+        if (!isRot) setTurnFacesTransparent(step.token[0], false);
+        return false;
+      }
       playerSetStateTo(player.pos - 1);
-      clearAnimated(els);
+      if (isRot) finishPivotTurn();
+      else {
+        clearAnimated(els);
+        setTurnFacesTransparent(step.token[0], false);
+      }
       player.pos--;
       return true;
     }
@@ -2644,8 +2762,6 @@
       }
       updatePlayerUI();
     }
-
-    const ALL_STICKERS = Array.from({ length: 96 }, (_, i) => i);
 
     // ---- copy button ------------------------------------------------------
     solverDom.btnCopy.addEventListener("click", async () => {
