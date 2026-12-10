@@ -10,6 +10,10 @@
  *   animatePivotTurn(axis, angleDeg, ms)          -> Promise<true|null>
  *   clearAnimated(stickers)      snap a finished/superseded sticker turn back home
  *   finishPivotTurn()            snap the cube pivot back after a "rot" step
+ *
+ *   During a face/wide turn, the fully-turned face's black backing plate is
+ *   attached to the turn pivot, so the face background rotates together with
+ *   its stickers instead of staying static.
  *   setTurnFacesTransparent(face, on)  hide the 4 side backings during a turn
  *   cancelTurn()                 supersede any in-flight animation (token bump)
  *
@@ -190,8 +194,36 @@ const cube3d = (() => {
     );
     mesh.position.copy(toWorldVec(axis.z).normalize().multiplyScalar(FACE_BACKING_DIST));
     mesh.quaternion.copy(faceBasisQuaternion(axis));
+    mesh.userData.homePos = mesh.position.clone();
+    mesh.userData.homeQuat = mesh.quaternion.clone();
     faceBackings[letter] = mesh;
     cubeGroup.add(mesh);
+  }
+
+  // Faces whose entire 16-sticker block is part of the turn — only those have
+  // their black backing plate rotate with the stickers. (A face/wide turn is
+  // a rotation about that face's normal, so the plate's plane is invariant;
+  // attaching it to the pivot simply keeps the background moving in step
+  // with the sticker pattern instead of staying static.)
+  function turnedFaceBackings(stickerIdxs) {
+    const moved = new Set(stickerIdxs);
+    const plates = [];
+    for (let f = 0; f < 6; f++) {
+      let all = true;
+      for (let i = f * 16; i < (f + 1) * 16; i++) {
+        if (!moved.has(i)) { all = false; break; }
+      }
+      if (all) plates.push(faceBackings[FACES[f]]);
+    }
+    return plates;
+  }
+
+  function snapBackingsHome(plates) {
+    for (const mesh of plates) {
+      if (mesh.parent !== cubeGroup) cubeGroup.attach(mesh);
+      mesh.position.copy(mesh.userData.homePos);
+      mesh.quaternion.copy(mesh.userData.homeQuat);
+    }
   }
 
   // ---- painting -----------------------------------------------------------
@@ -269,6 +301,9 @@ const cube3d = (() => {
       group.quaternion.copy(group.userData.homeQuat);
     }
     turnPivot.quaternion.identity();
+    // Any face backing still riding the pivot (a finished or superseded
+    // sticker turn) goes home with the stickers.
+    snapBackingsHome(FACES.map((f) => faceBackings[f]).filter((m) => m.parent === turnPivot));
   }
 
   // Animates a rigid rotation of the given stickers about the cube center.
@@ -278,11 +313,13 @@ const cube3d = (() => {
   function animateStickerTurn(stickerIdxs, axisGlobal, angleDeg, durationMs) {
     return new Promise((resolve) => {
       const els = stickerIdxs.map((i) => stickerGroups[i]);
+      const turnedBackings = turnedFaceBackings(stickerIdxs);
       const token = ++turnToken;
       const { axis, angle } = worldTurnParams(axisGlobal, angleDeg);
       turnPivot.quaternion.identity();
       turnPivot.updateMatrixWorld(true);
       for (const group of els) turnPivot.attach(group);
+      for (const mesh of turnedBackings) turnPivot.attach(mesh);
       const t0 = performance.now();
       const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
       function frame(now) {
@@ -347,8 +384,10 @@ const cube3d = (() => {
   }
 
   // While a face/wide turn animates, hide the black backings of the four
-  // faces around the turning axis; the turned face and its opposite stay
-  // opaque and act as the slab's front/back surface (same rule as before).
+  // faces around the turning axis; the turned face's backing rides the turn
+  // pivot (rotating with its stickers) and the opposite face's backing stays
+  // put — both planes are invariant under the turn and act as the slab's
+  // front/back surface (same rule as before).
   function setTurnFacesTransparent(turnFace, on) {
     const opp = { U: "D", D: "U", L: "R", R: "L", F: "B", B: "F" }[turnFace];
     for (const f of FACES) {
