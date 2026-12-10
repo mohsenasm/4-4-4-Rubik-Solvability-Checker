@@ -179,7 +179,7 @@ OGOGOGOOOGGGOOOO
 BBBBYYYBBBYBYBYB
 ---
 
-name: Flipped Edges
+name: Flipped Edges (superflip)
 
 WBBWOWWROWWRWGGW
 RWWRGRRBGRRBRYYR

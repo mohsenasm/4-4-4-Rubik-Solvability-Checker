@@ -4825,8 +4825,34 @@ const threephase = (function () {
       }
 
       const facelet = solcube.to333Facelet();
-      const sol = this.search333.solution(facelet, 21, 1000000, 500, 0);
-      const len333 = this.search333.length();
+      let sol;
+      let len333;
+      if (Search.isSuperflipFamily(facelet)) {
+        // Port addition, see the note at Search.SUPERFLIP_SEQ above:
+        // solve the corner-only state with min2phase (fast), then append the
+        // fixed 20-move superflip to clear all 12 edge flips at once.
+        const cornerFacelet = facelet.split('');
+        for (let e = 0; e < 12; e++) {
+          const p0 = min2.Util.edgeFacelet[e][0];
+          const p1 = min2.Util.edgeFacelet[e][1];
+          // un-flip: each edge gets its positional colors back
+          // (p0's face center color at p0, p1's face center color at p1)
+          cornerFacelet[p0] = facelet.charAt(Math.floor(p0 / 9) * 9 + 4);
+          cornerFacelet[p1] = facelet.charAt(Math.floor(p1 / 9) * 9 + 4);
+        }
+        const solCorner = this.search333.solution(cornerFacelet.join(''), 21, 1000000, 500, 0);
+        if (solCorner.indexOf('Error') === 0) {
+          log(solCorner);
+          log(String(solcube));
+          log(facelet);
+          throw new Error('min2phase error: ' + solCorner + ' (superflip family, corner part)');
+        }
+        sol = solCorner + ' ' + Search.SUPERFLIP_SEQ;
+        len333 = this.search333.length() + 20;
+      } else {
+        sol = this.search333.solution(facelet, 21, 1000000, 500, 0);
+        len333 = this.search333.length();
+      }
       if (sol.indexOf('Error') === 0) {
         log(sol);
         log(String(solcube));
@@ -5030,6 +5056,35 @@ const threephase = (function () {
   Search.inited = false;
 
   Search.count = new Array(1).fill(0);
+
+  // --- Port addition (not present in the Java original) --------------------
+  // Phase 3 always leaves the 12 dedges in their home slots, so the reduced
+  // 3x3 (to333Facelet) only varies in corner permutation/orientation and in
+  // the 12 edge flips. When ALL 12 edges are flipped, the reduced state is a
+  // member of the superflip family — the antipode of the 3x3 group, which the
+  // two-phase search cannot crack within its 1,000,000-probe budget (it would
+  // search for many minutes in JavaScript). Decompose instead:
+  //   solution = min2phase(corner-only state) + fixed 20-move superflip
+  // The corner-only state solves in milliseconds, and the appended sequence is
+  // Michael Reid's classic 20-move superflip, verified against this port's
+  // own move tables (it maps a solved cube to exactly the all-12-wings-swapped
+  // state). Applying the corner solution first keeps every edge flipped (its
+  // net edge effect on a solved cube is the identity, hence also on the
+  // all-flipped state); the superflip sequence then clears all 12 flips.
+  Search.SUPERFLIP_SEQ = "U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2";
+
+  Search.isSuperflipFamily = function (f) {
+    for (let e = 0; e < 12; e++) {
+      const p0 = min2.Util.edgeFacelet[e][0];
+      const p1 = min2.Util.edgeFacelet[e][1];
+      // every dedge must sit in its home slot with its two stickers exchanged
+      if (f.charAt(p0) !== f.charAt(Math.floor(p1 / 9) * 9 + 4)
+        || f.charAt(p1) !== f.charAt(Math.floor(p0 / 9) * 9 + 4)) {
+        return false;
+      }
+    }
+    return true;
+  };
 
   // =========================================================================
   class Tools {
