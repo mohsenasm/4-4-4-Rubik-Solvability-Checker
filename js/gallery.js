@@ -5,7 +5,7 @@
  */
 
 // --- Design Gallery ---
-const GITHUB_REPO_URL = "https://github.com/mohsenasm/4x4x4-Rubiks-Cube-Solvability-Checker";
+const GITHUB_REPO_URL = "https://github.com/mohsenasm/4x4x4-Rubiks-Cube-Solvability-Checker/issues/new/choose";
 
 function parseGallery(text) {
   const blocks = text.split(/^---\s*$/m);
